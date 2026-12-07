@@ -4,52 +4,66 @@
 
 export const ROTATION = ['pull', 'shoulders', 'legs', 'abs'];
 
+// Each exercise: [name, sets x reps, equipment, form cue, takes a weight?]
 export const WORKOUTS = {
   pull: {
     name: 'Back, Biceps & Triceps', short: 'Back + Arms', tag: 'B',
+    about: 'Your pulling day. Back first while you are fresh, then biceps, then triceps. It builds the upper-back shape that makes the waist look smaller, plus toned arms.',
+    tips: ['Rest 60 to 90 seconds between sets.', 'Pick a weight where the last 2 reps are hard but clean.', 'Squeeze the shoulder blades together on every pull.'],
     ex: [
-      ['Lat pulldown', '3 × 10-12', 'Lat pulldown machine'],
-      ['Seated cable row', '3 × 10-12', 'Low row'],
-      ['Incline dumbbell curl', '3 × 10-12', 'Dumbbells + bench'],
-      ['Hammer curl', '3 × 12', 'Dumbbells'],
-      ['Cable rope pushdown', '3 × 12-15', 'Cable tower'],
-      ['Overhead triceps extension', '3 × 12', 'One dumbbell'],
+      ['Lat pulldown', '3 × 10-12', 'Lat pulldown machine', 'Pull the bar to the top of your chest, elbows down and back. No leaning way back.', true],
+      ['Seated cable row', '3 × 10-12', 'Low row', 'Chest tall, pull to your belly button, squeeze, then let the arms stretch out slowly.', true],
+      ['Incline dumbbell curl', '3 × 10-12', 'Dumbbells + bench', 'Bench at about 45°, arms hang straight down. Curl without swinging the elbows forward.', true],
+      ['Hammer curl', '3 × 12', 'Dumbbells', 'Palms face each other the whole time. Slow on the way down.', true],
+      ['Cable rope pushdown', '3 × 12-15', 'Cable tower', 'Elbows pinned to your sides. Push down and spread the rope apart at the bottom.', true],
+      ['Overhead triceps extension', '3 × 12', 'One dumbbell', 'Hold one dumbbell overhead with both hands, lower it behind your head, keep elbows pointing up.', true],
     ],
   },
   shoulders: {
     name: 'Shoulders', short: 'Shoulders', tag: 'S',
+    about: 'Rounded shoulders make everything else look more balanced. Presses build strength; the raises shape the sides and back of the shoulder.',
+    tips: ['Rest 60 seconds between sets.', 'Raises are about control, not heavy weight.', 'Stop a rep short if your shoulder pinches.'],
     ex: [
-      ['Seated dumbbell press', '3 × 10', 'Dumbbells + bench'],
-      ['Dumbbell lateral raise', '3 × 12-15', 'Dumbbells'],
-      ['Cable face pull', '3 × 15', 'Cable tower'],
-      ['Rear delt fly', '3 × 12', 'Chest on incline bench'],
-      ['Single-arm cable lateral raise', '3 × 12 each', 'Cable tower'],
-      ['Dumbbell front raise', '2 × 12', 'Dumbbells'],
+      ['Seated dumbbell press', '3 × 10', 'Dumbbells + bench', 'Back flat on the upright bench, press up until arms are straight, lower to ear height.', true],
+      ['Dumbbell lateral raise', '3 × 12-15', 'Dumbbells', 'Slight bend in the elbows, lift out to the sides to shoulder height, pinkies slightly up.', true],
+      ['Cable face pull', '3 × 15', 'Cable tower', 'Rope at face height, pull toward your forehead with elbows high and wide.', true],
+      ['Rear delt fly', '3 × 12', 'Chest on incline bench', 'Chest on the bench, arms hang down, lift out wide like wings. Light weight.', true],
+      ['Single-arm cable lateral raise', '3 × 12 each', 'Cable tower', 'Handle at the bottom, cable across your body, raise out to the side to shoulder height.', true],
+      ['Dumbbell front raise', '2 × 12', 'Dumbbells', 'Raise straight in front to shoulder height, lower slowly. No swinging.', true],
     ],
   },
   legs: {
     name: 'Legs', short: 'Legs', tag: 'L',
+    about: 'The booty day. Glutes, hamstrings and quads, with the biggest lifts first. Legs are the largest muscles, so this day burns the most energy. Eat well before it.',
+    tips: ['Rest 90 seconds after the big lifts, 60 after the machines.', 'Push through the heels to work the glutes more.', 'Go slower on the way down than on the way up.'],
     ex: [
-      ['Leg press', '4 × 10-12', 'Leg press machine'],
-      ['Dumbbell Romanian deadlift', '3 × 10-12', 'Dumbbells'],
-      ['Bulgarian split squat', '3 × 10 each', 'Dumbbells + bench'],
-      ['Leg extension', '3 × 12-15', 'Leg extension machine'],
-      ['Seated leg curl', '3 × 12-15', 'Leg curl machine'],
-      ['Calf raise', '3 × 15-20', 'On the leg press'],
+      ['Leg press', '4 × 10-12', 'Leg press machine', 'Feet high and shoulder-width on the plate for more glutes. Do not lock the knees at the top.', true],
+      ['Dumbbell Romanian deadlift', '3 × 10-12', 'Dumbbells', 'Soft knees, push the hips back, slide the dumbbells down the legs until you feel the hamstrings stretch.', true],
+      ['Bulgarian split squat', '3 × 10 each', 'Dumbbells + bench', 'Back foot on the bench, lean slightly forward, drop the back knee straight down.', true],
+      ['Leg extension', '3 × 12-15', 'Leg extension machine', 'Straighten the legs fully and squeeze the quads for a second at the top.', true],
+      ['Seated leg curl', '3 × 12-15', 'Leg curl machine', 'Curl the heels under, pause, then let them up slowly.', true],
+      ['Calf raise', '3 × 15-20', 'On the leg press', 'Balls of the feet on the bottom edge of the plate, push up tall, stretch down low.', true],
     ],
   },
   abs: {
     name: 'Pilates Abs', short: 'Pilates Abs', tag: 'P',
+    about: 'Pilates core work in the yoga studio. It trains the deep core for a flatter stomach and better posture, without heavy weight. Slow and controlled beats fast.',
+    tips: ['Breathe out as you curl up or squeeze.', 'Keep the lower back pressed into the mat.', 'Quality over speed: slow reps work deeper.'],
     ex: [
-      ['The hundred', '100 pumps', 'Mat'],
-      ['Roll-up', '2 × 10', 'Mat'],
-      ['Single-leg stretch', '2 × 10 each', 'Mat'],
-      ['Criss-cross', '2 × 12 each', 'Mat'],
-      ['Stability ball pike', '3 × 10', 'Stability ball'],
-      ['Side plank dips', '2 × 12 each', 'Mat'],
+      ['The hundred', '100 pumps', 'Mat', 'Head and legs lifted, pump the arms by your sides: breathe in for 5 pumps, out for 5.', false],
+      ['Roll-up', '2 × 10', 'Mat', 'Roll up one bone at a time to reach for your toes, then roll back down slowly.', false],
+      ['Single-leg stretch', '2 × 10 each', 'Mat', 'Head lifted, pull one knee in while the other leg reaches long. Switch smoothly.', false],
+      ['Criss-cross', '2 × 12 each', 'Mat', 'Elbow toward the opposite knee, twist from the ribs, not the neck.', false],
+      ['Stability ball pike', '3 × 10', 'Stability ball', 'Shins on the ball in a plank, lift the hips up high, roll back out slowly.', false],
+      ['Side plank dips', '2 × 12 each', 'Mat', 'On one forearm, lower the hip toward the mat and lift it back up.', false],
     ],
   },
-  walk: { name: 'Walk Day', short: 'Walk 10k', tag: 'W', ex: [] },
+  walk: {
+    name: 'Walk Day', short: 'Walk 10k', tag: 'W',
+    about: 'Coming off a night shift, the body needs to move without being hammered. 10,000 easy steps keeps the streak going, helps sleep reset and burns calories without eating into recovery.',
+    tips: ['Easy pace: you could hold a conversation.', 'Split it up: a walk before sleep and one after counts.', 'Daylight helps the body clock reset after nights.'],
+    ex: [],
+  },
 };
 
 export const MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
