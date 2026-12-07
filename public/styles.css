@@ -407,3 +407,10 @@ a.link { display: inline-block; text-decoration: none; }
 .scanbox.off video, .scanbox.off .scanguide { display: none; }
 .scanbox.off::after { content: 'Camera off'; color: #888; font-size: 14px; }
 .scanstatus { text-align: center; font-size: 15px; line-height: 1.4; color: var(--text); padding: 2px 8px; }
+
+/* 6+ bottles: red, she's overdoing it */
+.card.over { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 14%, var(--card)); }
+.card.over .eyebrow { color: var(--danger); }
+.card.over .cup svg { fill: var(--danger); stroke: var(--danger); }
+.card.over .plus span { border-color: var(--danger); color: var(--danger); }
+.pill.over { background: var(--danger); color: #fff; white-space: nowrap; flex: none; }

@@ -96,8 +96,8 @@ function viewToday() {
   const left = Math.max(0, st.bottles - l.water);
   // the goal is "hydrated"; one bottle past it is the bonus and gets the big compliment
   const bonus = l.water > st.bottles;
-  const waterState = bonus ? 'superb' : !left ? 'good' : l.water ? 'going' : u.water ? 'urgent' : '';
-  const waterPill = l.water >= 6 ? `<span class="pill superb">${sass('STOP GIRL... YOU GUNNA DROWN', "That's a lot of water, Anna")}</span>`
+  const waterState = l.water >= 6 ? 'over' : bonus ? 'superb' : !left ? 'good' : l.water ? 'going' : u.water ? 'urgent' : '';
+  const waterPill = l.water >= 6 ? `<span class="pill over">${sass('STOP GIRL... YOU GUNNA DROWN', "That's a lot of water, Anna")}</span>`
     : l.water > 4 ? `<span class="pill superb">${sass('Alright now... pipe down', "That's plenty for today")}</span>`
     : bonus ? `<span class="pill superb">${sass(pickBy(['Mermaid mode unlocked ✓', 'Glowing from the inside ✓', 'Hydration hall of fame ✓', 'Skin is skinning ✓', 'Built different ✓'], daySeed()), 'Bonus bottle ✓')}</span>`
     : !left ? `<span class="pill good">${sass('Hydrated queen ✓', 'Goal hit ✓')}</span>`
@@ -124,7 +124,7 @@ function viewToday() {
     </button>
     <div class="card ${waterState}">
       <div class="row"><div class="eyebrow">Water</div>${waterPill}</div>
-      <div class="row"><div class="big">${oz}<small> / ${goalOz} oz</small></div><div class="lbl wnote">${bonus ? `${l.water} × ${st.bottleOz} oz · bonus` : !left ? `1 more = bonus` : `${l.water} × ${st.bottleOz} oz`}</div></div>
+      <div class="row"><div class="big">${oz}<small> / ${goalOz} oz</small></div><div class="lbl wnote">${l.water >= 6 ? `${l.water} × ${st.bottleOz} oz · way over` : bonus ? `${l.water} × ${st.bottleOz} oz · bonus` : !left ? `1 more = bonus` : `${l.water} × ${st.bottleOz} oz`}</div></div>
       ${plus}
     </div>
     <button class="card tap ${fGood ? 'good' : u.food ? 'urgent' : l.foods.length ? 'going' : ''}" data-act="tab" data-tab="food">
