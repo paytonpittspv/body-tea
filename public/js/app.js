@@ -1,5 +1,5 @@
 import { WORKOUTS, ROTATION, MEALS, FOODS } from './data.js';
-import { currentNag, roastFor, slotsFor, unmet } from './nudges.js';
+import { currentNag, roastFor, slotsFor, unmet, gymHeld, RESET_DAY } from './nudges.js';
 import { parseSchedule } from './parse-schedule.js';
 
 /* ---------- helpers ---------- */
@@ -81,7 +81,9 @@ function urgency(d, nowMin) {
 function viewToday() {
   const d = todayStr(), dt = now(), p = planOf(d), w = WORKOUTS[p], l = L(d), st = S.settings;
   const nowMin = dt.getHours() * 60 + dt.getMinutes();
-  const nag = currentNag(dayInfo(d), progress(d), nowMin), u = urgency(d, nowMin);
+  let nag = currentNag(dayInfo(d), progress(d), nowMin); const u = urgency(d, nowMin);
+  const held = gymHeld(d, nowMin);
+  if (held) { if (nag && (nag.kind === 'gym' || nag.kind === 'walk')) nag = null; u.move = false; }
   const t = totals(d), g = st.goals;
   const done = moveDone(d);
   const moveBig = p === 'walk' ? `${l.steps.toLocaleString()}<small> / ${st.stepGoal.toLocaleString()} steps</small>` : `${exDone(d)}<small> / ${w.ex.length} exercises</small>`;
@@ -107,11 +109,12 @@ function viewToday() {
     `<div class="metric"><div class="num">${r0(v)}<small>${unit}</small></div><div class="lbl">${label}</div>${goal ? `<div class="lbl goal">of ${r0(goal)}</div>` : ''}<div class="bar"><span style="width:${goal ? Math.min(100, (v / goal) * 100) : 0}%"></span></div></div>`;
   const fGood = foodGood(d), allGood = done && fGood && l.water >= st.bottles;
   return `<div class="scroll">
+    ${d === RESET_DAY ? `<div class="nag reset"><b>Big reset day.</b> Day 1 of the new you starts now.</div>` : ''}
     ${allGood ? `<div class="nag hype">${esc(sass('Hydrated, fed and trained. Who is she?!', 'Everything done today. Great job.'))}</div>`
       : nag ? `<div class="nag">${esc(roastFor(nag.kind, st.roast, dt.getDate() * 7 + nag.at))}</div>` : ''}
     <button class="card tap ${done ? 'good' : u.move ? 'urgent' : ''}" data-act="tab" data-tab="workout">
       <div class="row"><div class="eyebrow">${DOW[dt.getDay()]}, ${MONTHS[dt.getMonth()].slice(0, 3)} ${dt.getDate()} · ${shiftLabel(d)}${dayInfo(d).afterNight ? ' · off nights' : ''}</div>${done ? workoutPill(p) : u.move ? u.pill : ''}</div>
-      <div class="row"><div class="big">${moveBig}</div></div>
+      <div class="row"><div class="big">${moveBig}</div></div>${held && !done ? '<div class="lbl">Gym opens up after 3 today</div>' : ''}
       <div class="title">${esc(w.name)}</div>
       <div class="bar"><span style="width:${pct * 100}%"></span></div>
     </button>

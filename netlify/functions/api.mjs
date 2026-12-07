@@ -35,7 +35,7 @@ export default async (req) => {
     const prev = (await store.get(key, { type: 'json' })) || {};
     await store.setJSON(key, {
       sub, tz: String(body.tz || 'America/New_York'), roast: body.roast !== false,
-      days: body.days || {}, progress: body.progress || {}, sent: prev.sent || {},
+      days: body.days || {}, progress: body.progress || {}, sent: prev.sent || {}, specials: prev.specials || [],
       stepsId: STEP_ID.test(body.stepsId || '') ? body.stepsId : null, stepGoal: +body.stepGoal || 10000, hasSchedule: body.hasSchedule === true,
     });
     return json({ ok: true });

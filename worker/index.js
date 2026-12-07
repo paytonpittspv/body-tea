@@ -12,7 +12,7 @@
 // Storage: one KV namespace bound as BT.  sub:<sha256 of endpoint>  and  steps:<step code>
 // Settings: VAPID_PUBLIC_KEY (var), VAPID_PRIVATE_KEY (secret), VAPID_SUBJECT (var, optional)
 import { sendPush } from './push.js';
-import { dueNudges, roastFor } from '../public/js/nudges.js';
+import { dueNudges, roastFor, dueSpecial } from '../public/js/nudges.js';
 
 const PUSH_HOSTS = /(\.push\.apple\.com|\.googleapis\.com|\.mozilla\.com|\.notify\.windows\.com)$/;
 export const STEP_ID = /^[a-f0-9]{32}$/;
@@ -36,7 +36,7 @@ export function pending(rec, now = new Date(), windowMin = 20) {
   const day = rec.days && rec.days[date];
   if (!day || !rec.hasSchedule) return { date, due: [] }; // no schedule yet = can't know when she works, so stay quiet
   const sent = (rec.sent && rec.sent[date]) || [];
-  return { date, due: dueNudges(day, (rec.progress && rec.progress[date]) || {}, min - windowMin, min, sent) };
+  return { date, due: dueNudges(day, (rec.progress && rec.progress[date]) || {}, min - windowMin, min, sent, date) };
 }
 
 // If the Health shortcut has reported enough steps today, the walk counts as done.
@@ -59,6 +59,18 @@ export async function runRoasts(env, now = new Date()) {
     for (const k of page.keys) {
       const rec = await env.BT.get(k.name, 'json');
       if (!rec || !rec.sub) continue;
+      // one-time personal messages go first and don't need a schedule
+      const ln = localNow(rec.tz || 'America/New_York', now);
+      const sp = dueSpecial(ln.date, ln.min, rec.specials || []);
+      if (sp) {
+        try {
+          const status = await sendPush(env, rec.sub, { title: sp.title, body: sp.body, tag: sp.id });
+          if (status === 404 || status === 410) { await env.BT.delete(k.name); results.push([k.name, 'gone']); continue; }
+          if (status >= 200 && status < 300) { rec.specials = [...(rec.specials || []), sp.id]; await env.BT.put(k.name, JSON.stringify(rec)); }
+          results.push([k.name, status, sp.id]);
+        } catch (e) { results.push([k.name, 'error', String(e.message || e)]); }
+        continue; // one notification per run
+      }
       await addHealthSteps(rec, env, now);
       const { date, due } = pending(rec, now);
       if (!due.length) continue;
@@ -117,7 +129,7 @@ async function api(req, env) {
     const prev = (await env.BT.get(key, 'json')) || {};
     await env.BT.put(key, JSON.stringify({
       sub, tz: String(body.tz || 'America/New_York'), roast: body.roast !== false,
-      days: body.days || {}, progress: body.progress || {}, sent: prev.sent || {},
+      days: body.days || {}, progress: body.progress || {}, sent: prev.sent || {}, specials: prev.specials || [],
       stepsId: STEP_ID.test(body.stepsId || '') ? body.stepsId : null, stepGoal: +body.stepGoal || 10000, hasSchedule: body.hasSchedule === true,
     }));
     return json({ ok: true });

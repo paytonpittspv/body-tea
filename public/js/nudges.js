@@ -93,8 +93,22 @@ export function atWork(day, min) {
 }
 
 // slots that came due in (fromMin, toMin] and are still not done
-export function dueNudges(day, progress, fromMin, toMin, sent = []) {
-  const ok = (s) => s.kind === 'water' || (!atWork(day, s.at) && !atWork(day, toMin));
+// One-time messages from Payton (local time in her time zone). Sent once per phone, even before her schedule is saved.
+export const SPECIALS = [
+  { id: 'reset-2026-12-07', date: '2026-12-07', at: T(8), title: 'From Payton',
+    body: "Good morning! Today's the big reset day. Good luck on your exam, you're going to crush it. I believe in you. ❤️" },
+];
+export function dueSpecial(date, min, sentIds = []) {
+  return SPECIALS.find((s) => s.date === date && min >= s.at && min < s.at + 180 && !sentIds.includes(s.id)) || null;
+}
+
+// Days when gym roasts wait: Dec 7 2026 her gym fob comes back at 3 pm.
+export const GYM_HOLDS = { '2026-12-07': T(15) };
+export const RESET_DAY = '2026-12-07';
+export const gymHeld = (date, min) => GYM_HOLDS[date] != null && min < GYM_HOLDS[date];
+
+export function dueNudges(day, progress, fromMin, toMin, sent = [], date = '') {
+  const ok = (s) => (s.kind === 'water' || (!atWork(day, s.at) && !atWork(day, toMin))) && !((s.kind === 'gym' || s.kind === 'walk') && gymHeld(date, Math.max(s.at, toMin)));
   return slotsFor(day).filter((s) => s.at > fromMin && s.at <= toMin && ok(s) && unmet(s, progress) && !sent.includes(s.id));
 }
 
