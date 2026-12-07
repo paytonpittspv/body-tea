@@ -1079,6 +1079,67 @@ const acts = {
   },
 };
 let armT = null, undoT = null;
+/* ---------- workout done: an unreasonable amount of confetti and a cat with a balloon ---------- */
+const PARTY_LINES = { pull: 'Arms snatched, baby girl!', shoulders: 'Boulder shoulders unlocked, queen!', legs: 'Booty built. Body tea is brewing!', abs: 'Core of steel, princess!', walk: '10k queen! Those legs walked.' };
+const PARTY_POLITE = { pull: 'Arms day done!', shoulders: 'Shoulders done!', legs: 'Legs done!', abs: 'Pilates done!', walk: 'Walk done!' };
+const CAT_SVG = `<svg class="partycat" viewBox="0 0 200 300" aria-hidden="true">
+  <g class="balloon"><path d="M128 118 C120 150 132 175 118 205" fill="none" stroke="#c9bcc4" stroke-width="2"/>
+    <ellipse cx="128" cy="68" rx="44" ry="52" fill="#ff8fc2"/><path d="M122 118 l6 -6 l6 6 z" fill="#e8619f"/>
+    <ellipse cx="112" cy="48" rx="10" ry="16" fill="#fff" opacity=".55" transform="rotate(-20 112 48)"/></g>
+  <path d="M146 262 C186 258 190 220 172 210" fill="none" stroke="#2a2027" stroke-width="13" stroke-linecap="round"/>
+  <ellipse cx="100" cy="250" rx="52" ry="42" fill="#2a2027"/>
+  <ellipse cx="100" cy="258" rx="28" ry="26" fill="#3a2e36"/>
+  <path d="M62 150 L66 104 L94 128 Z M138 150 L134 104 L106 128 Z" fill="#2a2027"/>
+  <path d="M70 140 L72 116 L88 130 Z M130 140 L128 116 L112 130 Z" fill="#ff9ccb"/>
+  <circle cx="100" cy="168" r="44" fill="#2a2027"/>
+  <path d="M80 164 q8 -9 16 0 M104 164 q8 -9 16 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="74" cy="182" rx="8" ry="5" fill="#ff8fc2" opacity=".8"/><ellipse cx="126" cy="182" rx="8" ry="5" fill="#ff8fc2" opacity=".8"/>
+  <path d="M96 178 h8 l-4 5 z" fill="#ff9ccb"/>
+  <path d="M100 183 q-5 7 -11 3 M100 183 q5 7 11 3" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M60 178 h-22 M61 186 l-20 5 M140 178 h22 M139 186 l20 5" stroke="#cdbfc8" stroke-width="2" stroke-linecap="round"/>
+  <path d="M120 226 C126 214 122 206 118 205" fill="none" stroke="#2a2027" stroke-width="16" stroke-linecap="round"/>
+  <ellipse cx="80" cy="288" rx="15" ry="9" fill="#2a2027"/><ellipse cx="120" cy="288" rx="15" ry="9" fill="#2a2027"/>
+</svg>`;
+function celebrate() {
+  document.getElementById('party')?.remove();
+  const p = planOf(todayStr());
+  const o = document.createElement('div');
+  o.id = 'party'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Workout complete');
+  o.innerHTML = `<canvas></canvas><div class="partystage">${CAT_SVG}<div class="partytitle">${esc(sass(PARTY_LINES[p] || 'Workout done, queen!', PARTY_POLITE[p] || 'Workout done!'))}</div><div class="partysub">Tap anywhere to keep going</div></div>`;
+  document.body.appendChild(o);
+  let stop = false;
+  const close = () => { stop = true; o.classList.add('bye'); setTimeout(() => o.remove(), 400); };
+  o.addEventListener('click', close);
+  setTimeout(close, REDUCED() ? 3500 : 7000);
+  if (REDUCED()) return;
+  const cv = o.querySelector('canvas'), ctx = cv.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = innerWidth, H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
+  const COLORS = ['#ff8fc2', '#ffa9d0', '#d4488a', '#b78cff', '#7cc4ff', '#ffd86b', '#6fe3a5', '#ffffff'];
+  const bits = [];
+  const add = (x, y, vx, vy) => bits.push({ x, y, vx, vy, r: 3 + Math.random() * 5, a: Math.random() * 6.3, va: (Math.random() - 0.5) * 0.35,
+    c: COLORS[(Math.random() * COLORS.length) | 0], shape: Math.random() < 0.6 ? 0 : Math.random() < 0.5 ? 1 : 2, w: Math.random() * 6.3 });
+  // cannons from both bottom corners, then it just keeps raining
+  for (let i = 0; i < 260; i++) { const sp = 9 + Math.random() * 11; add(0, H, sp * (0.35 + Math.random() * 0.6), -sp * (0.8 + Math.random() * 0.5)); add(W, H, -sp * (0.35 + Math.random() * 0.6), -sp * (0.8 + Math.random() * 0.5)); }
+  const t0 = performance.now();
+  (function frame(t) {
+    if (stop && !bits.length) return;
+    const el = t - t0;
+    if (!stop && el < 5200) for (let i = 0; i < 9; i++) add(Math.random() * W, -10, (Math.random() - 0.5) * 2, 2 + Math.random() * 3);
+    if (!stop && (el > 900 && el < 960 || el > 2200 && el < 2260)) for (let i = 0; i < 120; i++) { const a = Math.random() * 6.3, sp = 4 + Math.random() * 9; add(W / 2, H * 0.35, Math.cos(a) * sp, Math.sin(a) * sp - 3); }
+    ctx.clearRect(0, 0, W, H);
+    for (let i = bits.length - 1; i >= 0; i--) {
+      const b = bits[i];
+      b.vy += 0.22; b.vx *= 0.985; b.vy *= 0.985; b.w += 0.12; b.x += b.vx + Math.sin(b.w) * 0.8; b.y += b.vy; b.a += b.va;
+      if (b.y > H + 20 || b.x < -40 || b.x > W + 40) { bits.splice(i, 1); continue; }
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a); ctx.fillStyle = b.c;
+      if (b.shape === 0) { ctx.scale(1, Math.cos(b.w * 2)); ctx.fillRect(-b.r, -b.r * 0.45, b.r * 2, b.r * 0.9); }
+      else if (b.shape === 1) { ctx.beginPath(); ctx.arc(0, 0, b.r * 0.6, 0, 6.3); ctx.fill(); }
+      else { ctx.beginPath(); const r = b.r * 0.7; ctx.moveTo(0, r * 0.4); ctx.bezierCurveTo(-r * 1.4, -r * 0.6, -r * 0.4, -r * 1.4, 0, -r * 0.5); ctx.bezierCurveTo(r * 0.4, -r * 1.4, r * 1.4, -r * 0.6, 0, r * 0.4); ctx.fill(); }
+      ctx.restore();
+    }
+    requestAnimationFrame(frame);
+  })(t0);
+}
 const REDUCED = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const closeSheet = () => acts._close();
 // the settings page grows out of the gear: remember where the gear is
@@ -1093,7 +1154,9 @@ document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-act]');
   if (!el || el.tagName === 'SELECT') return;
   const fn = acts[el.dataset.act];
+  const was = moveDone(todayStr());
   if (fn && fn(el) !== false) { render(); ui.anim = null; }
+  if (!was && moveDone(todayStr())) celebrate();
 });
 document.addEventListener('change', async (ev) => {
   const t = ev.target;
@@ -1170,7 +1233,7 @@ async function fetchSteps() {
     const changed = !S.stepsSync || S.stepsSync.at !== r.at || S.stepsSync.steps !== r.steps;
     S.stepsSync = { steps: r.steps, at: r.at };
     const d = ymd(new Date(r.at));
-    if (d === todayStr()) { const l = L(d); if (r.steps > l.steps) { l.steps = r.steps; save(); render(); } }
+    if (d === todayStr()) { const l = L(d); if (r.steps > l.steps) { const was = moveDone(d); l.steps = r.steps; save(); render(); if (!was && moveDone(d)) celebrate(); } }
     if (changed && d === todayStr()) toast(`Steps updated: ${r.steps.toLocaleString()} at ${hmIso(r.at)}`);
     if (changed) { save(); if (!document.querySelector('.wheel:hover')) render(); }
     return r;
@@ -1191,6 +1254,9 @@ function syncNow() {
 
 /* ---------- boot ---------- */
 if ('serviceWorker' in navigator && !params.get('nosw')) navigator.serviceWorker.register('./sw.js').catch(() => {});
+// offline: everything is saved on her phone, so just say so; catch up when signal comes back
+window.addEventListener('offline', () => toast(sass("You're offline, princess. Everything still saves.", "You're offline. Everything still saves.")));
+window.addEventListener('online', () => { queueSync(); fetchSteps(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { planCache = null; render(); queueSync(); fetchSteps(); } });
 mq.addEventListener('change', () => { if (!S.settings.theme) { applyTheme(); render(); } });
 applyTheme();
