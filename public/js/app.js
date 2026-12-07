@@ -92,24 +92,31 @@ function viewToday() {
   const waterState = !left ? 'good' : l.water ? 'going' : u.water ? 'urgent' : '';
   const waterPill = !left ? `<span class="pill good">${sass('Hydrated queen ✓', 'Goal hit ✓')}</span>`
     : l.water ? `<span class="pill going">${left} to go</span>` : u.water ? u.pill : '';
-  const plus = `<div class="addwrap"><button class="plus" data-act="addwater" aria-label="Add a ${st.bottleOz} oz bottle"><b>+</b><i>${st.bottleOz} oz</i></button>${ui.undoWater ? '<button class="link sm undo" data-act="undowater">Undo</button>' : ''}</div>`;
+  // one small bottle per bottle she has had (tap one to take it back), then a small + to add the next one
+  const MAXB = 6, shown = Math.min(l.water, MAXB);
+  const bottleSvg = '<svg viewBox="0 0 20 34" aria-hidden="true"><path d="M7 1h6v4l2 3v22a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V8l2-3z"/></svg>';
+  const rm = `data-act="undowater" aria-label="Remove one ${st.bottleOz} oz bottle"`;
+  const cups = Array.from({ length: shown }, () => `<button class="cup" ${rm}>${bottleSvg}</button>`).join('') + (l.water > MAXB ? `<button class="cupmore" ${rm}>+${l.water - MAXB}</button>` : '');
+  const plus = `<div class="cups">${cups}<button class="plus" data-act="addwater" aria-label="Add a ${st.bottleOz} oz bottle"><span>+</span></button>${l.water ? '' : `<span class="cuphint">${st.bottleOz} oz a tap</span>`}</div>`;
   const metric = (v, unit, label, goal) =>
     `<div class="metric"><div class="num">${r0(v)}<small>${unit}</small></div><div class="lbl">${label}</div>${goal ? `<div class="lbl goal">of ${r0(goal)}</div>` : ''}<div class="bar"><span style="width:${goal ? Math.min(100, (v / goal) * 100) : 0}%"></span></div></div>`;
+  const fGood = foodGood(d), allGood = done && fGood && l.water >= st.bottles;
   return `<div class="scroll">
-    ${nag ? `<div class="nag">${esc(roastFor(nag.kind, st.roast, dt.getDate() * 7 + nag.at))}</div>` : ''}
-    <button class="card tap ${u.move ? 'urgent' : ''}" data-act="tab" data-tab="workout">
-      <div class="row"><div class="eyebrow">${DOW[dt.getDay()]}, ${MONTHS[dt.getMonth()].slice(0, 3)} ${dt.getDate()} · ${shiftLabel(d)}${dayInfo(d).afterNight ? ' · off nights' : ''}</div>${u.move ? u.pill : ''}</div>
-      <div class="row"><div class="big">${moveBig}</div>${done ? '<span class="pill ok">Done</span>' : ''}</div>
+    ${allGood ? `<div class="nag hype">${esc(sass('Hydrated, fed and trained. Who is she?!', 'Everything done today. Great job.'))}</div>`
+      : nag ? `<div class="nag">${esc(roastFor(nag.kind, st.roast, dt.getDate() * 7 + nag.at))}</div>` : ''}
+    <button class="card tap ${done ? 'good' : u.move ? 'urgent' : ''}" data-act="tab" data-tab="workout">
+      <div class="row"><div class="eyebrow">${DOW[dt.getDay()]}, ${MONTHS[dt.getMonth()].slice(0, 3)} ${dt.getDate()} · ${shiftLabel(d)}${dayInfo(d).afterNight ? ' · off nights' : ''}</div>${done ? workoutPill(p) : u.move ? u.pill : ''}</div>
+      <div class="row"><div class="big">${moveBig}</div></div>
       <div class="title">${esc(w.name)}</div>
       <div class="bar"><span style="width:${pct * 100}%"></span></div>
     </button>
     <div class="card ${waterState}">
       <div class="row"><div class="eyebrow">Water</div>${waterPill}</div>
-      <div class="row"><div><div class="big">${oz}<small> / ${goalOz} oz</small></div><div class="lbl">${l.water} bottle${l.water === 1 ? '' : 's'}${oz > goalOz ? ` · ${oz - goalOz} oz over goal` : ''}</div>
-        <div class="bar"><span style="width:${Math.min(100, (oz / goalOz) * 100)}%"></span></div></div>${plus}</div>
+      <div class="row"><div class="big">${oz}<small> / ${goalOz} oz</small></div><div class="lbl wnote">${l.water} × ${st.bottleOz} oz${oz > goalOz ? ` · ${oz - goalOz} over` : ''}</div></div>
+      ${plus}
     </div>
-    <button class="card tap ${u.food ? 'urgent' : ''}" data-act="tab" data-tab="food">
-      <div class="row"><div class="eyebrow">Food · ${l.foods.length} logged</div>${u.food ? u.pill : ''}</div>
+    <button class="card tap ${fGood ? 'good' : u.food ? 'urgent' : l.foods.length ? 'going' : ''}" data-act="tab" data-tab="food">
+      <div class="row"><div class="eyebrow">Food · ${l.foods.length} logged</div>${fGood ? foodPill() : u.food ? u.pill : ''}</div>
       <div class="metrics">${metric(t.kcal, '', 'Calories', g.kcal)}${metric(t.p, 'g', 'Protein', g.p)}${metric(t.c, 'g', 'Carbs', g.c)}${metric(t.f, 'g', 'Fiber', g.f)}</div>
     </button>
   </div>`;
@@ -185,8 +192,8 @@ function viewWorkDash() {
   const prRows = prs.slice(0, 2).map((x) => `<div class="prrow"><span class="prtag">PR</span><span class="fname"><b>${esc(x.name)}</b><i>${shortDate(x.d)} · up ${+(x.lb - x.prev).toFixed(1)} lb</i></span><span class="fk">${+x.lb.toFixed(1)}<small> lb</small></span></div>`).join('');
   const btn = p === 'walk' ? (done ? 'Walk done ✓ · open' : 'Open walk') : done ? 'Workout done ✓ · review' : n ? `Continue workout (${n}/${w.ex.length})` : 'Start workout';
   return `<div class="scroll">
-    <div class="card">
-      <div class="row"><div class="eyebrow">${DOW[dt.getDay()]}, ${MONTHS[dt.getMonth()].slice(0, 3)} ${dt.getDate()} · ${shiftLabel(d)}${dayInfo(d).afterNight ? ' · off nights' : ''}</div>${done ? '<span class="pill ok">Done</span>' : ''}</div>
+    <div class="card ${done ? 'good' : ''}">
+      <div class="row"><div class="eyebrow">${DOW[dt.getDay()]}, ${MONTHS[dt.getMonth()].slice(0, 3)} ${dt.getDate()} · ${shiftLabel(d)}${dayInfo(d).afterNight ? ' · off nights' : ''}</div>${done ? workoutPill(p) : ''}</div>
       <div class="title lg">${esc(w.name)}${swapped ? ' <span class="pill">switched</span>' : ''}</div>
       ${progress}
       <div class="bar"><span style="width:${pct * 100}%"></span></div>
@@ -233,7 +240,7 @@ function viewSession() {
       <button class="exbody" data-act="exopen" data-i="${i}"><b>${esc(name)}</b><i>${esc(sets)} · ${esc(eq)}</i></button>${right.replace('<span class="', `<span data-act="exopen" data-i="${i}" class="tapr `)}</div>`;
   }).join('');
   return `<div class="scroll">${head}<div class="list">${rows}</div></div>
-    <div class="pin">${pr || `<div class="pinstat"><b>${exDone(d)}</b> of ${w.ex.length} done</div>`}</div>`;
+    <div class="pin">${pr || (moveDone(d) ? `<div class="nag hype pinpr">${esc(workoutDoneLine())}</div>` : `<div class="pinstat"><b>${exDone(d)}</b> of ${w.ex.length} done</div>`)}</div>`;
 }
 
 function sheetExercise() {
@@ -279,6 +286,20 @@ function sheetSwap() {
 }
 const swapAbout = (k) => { const dd = doneThisWeek(k); return `<div class="eyebrow">${esc(WORKOUTS[k].name)}${dd ? ` · done ${DOW[parseD(dd).getDay()]}` : ''}</div><p>${esc(WORKOUTS[k].about)}</p>`; };
 const sass = (rude, polite) => (S.settings.roast ? rude : polite);
+// the nice side of roast mode: she gets hyped when she does well
+const pickBy = (list, seed) => list[Math.abs(seed) % list.length];
+const daySeed = () => parseD(todayStr()).getDate();
+const HYPE_MOVE = { pull: 'Arms snatched ✓', shoulders: 'Boulder shoulders ✓', legs: 'Booty built ✓', abs: 'Core of steel ✓', walk: '10k queen ✓' };
+const workoutPill = (p) => `<span class="pill good">${sass(HYPE_MOVE[p], 'Done ✓')}</span>`;
+const workoutDoneLine = () => sass(pickBy(['She ate that. Workout done.', 'Look at her go. Workout done.', 'That was a serve. Workout done.', 'Slim thick loading... workout done.'], daySeed()), 'Workout done. Nice work.');
+// eating well = protein goal hit and calories within 15% of the goal; without goals set, 3 meals logged
+function foodGood(d) {
+  const l = L(d), t = totals(d), g = S.settings.goals;
+  if (!l.foods.length) return false;
+  if (g.kcal || g.p) return (!g.p || t.p >= g.p) && (!g.kcal || (t.kcal >= g.kcal * 0.85 && t.kcal <= g.kcal * 1.15));
+  return new Set(l.foods.map((f) => f.meal).filter((m) => m !== 'Snacks')).size >= 3;
+}
+const foodPill = () => `<span class="pill good">${sass(pickBy(['Fed and thriving ✓', 'Protein princess ✓', 'Fueled up ✓'], daySeed()), 'Goals hit ✓')}</span>`;
 // what she hears for trying to dodge today's plan
 function swapRoast(from, to) {
   if (!S.settings.roast) return `Today's plan is ${WORKOUTS[from].name}. Switch anyway?`;
@@ -676,8 +697,8 @@ const acts = {
   tab: (e) => { if (e.dataset.tab === 'workout' && ui.tab === 'workout') ui.wsess = false; ui.tab = e.dataset.tab; ui.msg = ''; ui.pr = null; },
   sheet: (e) => { ui.sheet = e.dataset.sheet; },
   close: () => { ui.sheet = null; ui.exi = null; ui.add = null; ui.review = null; ui.sec = null; ui.fold = null; ui.note = null; ui.armed = null; },
-  addwater: () => { L(todayStr()).water++; save(); clearTimeout(undoT); ui.undoWater = true; undoT = setTimeout(() => { ui.undoWater = false; render(); }, 6000); },
-  undowater: () => { const l = L(todayStr()); if (l.water > 0) l.water--; save(); clearTimeout(undoT); ui.undoWater = false; },
+  addwater: () => { L(todayStr()).water++; save(); },
+  undowater: () => { const l = L(todayStr()); if (l.water > 0) l.water--; save(); },
   ex: (e) => { const d = todayStr(), l = L(d), k = `${planOf(d)}:${e.dataset.i}`; l.ex[k] = !l.ex[k]; save(); },
   startwork: () => { ui.wsess = true; ui.pr = null; },
   wback: () => { ui.wsess = false; ui.pr = null; },

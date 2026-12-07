@@ -222,16 +222,23 @@ input:focus { border-color: var(--pink); }
 a.link { display: inline-block; text-decoration: none; }
 .card.center .link { min-height: 44px; display: inline-flex; align-items: center; margin-top: 4px; }
 
-/* water: one + button, no cap */
-.row > div:first-child { min-width: 0; flex: 1; }
-.addwrap { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.plus { width: 76px; height: 76px; border-radius: 50%; background: var(--pink); color: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
-.plus b { font-size: 40px; font-weight: 500; margin-top: -4px; }
-.plus i { font-style: normal; font-size: 12px; font-weight: 800; }
-.plus:active { transform: scale(.94); }
-.undo { min-height: 32px; margin: 0; padding: 0 6px; }
-.card.urgent .plus { background: var(--yellow); }
-@media (max-height: 620px) { .plus { width: 66px; height: 66px; } }
+/* water: a bottle per 32 oz, then a small + */
+.wnote { flex: none; margin: 0; }
+.cups { display: flex; align-items: center; flex-wrap: nowrap; gap: 0; margin-top: 8px; min-height: 44px; }
+.cup { flex: none; width: 34px; height: 44px; display: grid; place-items: center; }
+.cup:active, .cupmore:active { opacity: .5; }
+.cuphint { font-size: 13px; color: var(--mute); }
+.cup svg { width: 20px; height: 34px; fill: var(--pinkstrong, var(--pink)); }
+.cupmore { flex: none; min-width: 34px; height: 44px; font-size: 14px; font-weight: 800; color: var(--mute); text-align: center; }
+.plus { flex: none; position: relative; width: 44px; height: 44px; display: grid; place-items: center; background: none; }
+.plus span { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--pinkstrong, var(--pink)); color: var(--pinkstrong, var(--pink)); font-size: 22px; font-weight: 600; line-height: 1; padding-bottom: 2px; box-sizing: border-box; }
+.plus:active span { opacity: .6; }
+.undo { min-height: 44px; margin: 0 0 0 auto; padding: 0 4px; }
+.card.urgent .plus span { border-color: var(--yellow); color: var(--warn); }
+.card.going .cup svg { fill: var(--blue); }
+.card.going .plus span { border-color: var(--blue); color: var(--bluetext); }
+.card.good .cup svg { fill: var(--green); }
+.card.good .plus span { border-color: var(--green); color: var(--greentext); }
 
 /* workout dashboard + session */
 .link.sm { font-size: 14px; min-height: 44px; margin-top: 0; padding: 0; display: inline-flex; align-items: center; }
@@ -281,11 +288,13 @@ a.link { display: inline-block; text-decoration: none; }
 .card.going { border-color: var(--blue); }
 .card.going .eyebrow { color: var(--bluetext); }
 .card.going .bar span, [data-theme="light"] .card.going .bar span { background: var(--blue); }
-.card.going .plus { background: var(--blue); }
 .pill.going { background: var(--blue); color: #000; }
 .card.good { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, var(--card)); }
 .card.good .eyebrow { color: var(--greentext); }
 .card.good .bar span, [data-theme="light"] .card.good .bar span { background: var(--green); }
-.card.good .plus { background: var(--green); }
 .pill.good { background: var(--green); color: #000; white-space: nowrap; }
 @media (max-height: 700px) { .pinpr { font-size: 14px; padding: 6px 12px; min-height: 44px; } }
+
+/* hype: green, the opposite of the roasts */
+.nag.hype { background: var(--green); color: #000; }
+.card.good .pill.good { flex: none; }
