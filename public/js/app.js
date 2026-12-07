@@ -466,7 +466,7 @@ const sass = (rude, polite) => (S.settings.roast ? rude : polite);
 // the nice side of roast mode: she gets hyped when she does well
 const pickBy = (list, seed) => list[Math.abs(seed) % list.length];
 const daySeed = () => parseD(todayStr()).getDate();
-const HYPE_MOVE = { pull: 'Arms snatched ✓', shoulders: 'Boulder shoulders ✓', legs: 'Booty built ✓', abs: 'Core of steel ✓', walk: '10k queen ✓' };
+const HYPE_MOVE = { pull: 'Sleeveless season ✓', shoulders: 'Boulder shoulders ✓', legs: 'Booty built ✓', abs: 'Waist snatched ✓', walk: '10k queen ✓' };
 const workoutPill = (p) => `<span class="pill good">${sass(HYPE_MOVE[p], 'Done ✓')}</span>`;
 const workoutDoneLine = () => sass(pickBy(['You ate that, baby girl. Workout done.', 'Look at you go, princess. Workout done.', 'That was a serve, queen. Workout done.', 'Slim thick loading... workout done, Anna.'], daySeed()), 'Workout done. Nice work, Anna.');
 // eating well = protein goal hit and calories within 15% of the goal; without goals set, 3 meals logged
@@ -1080,7 +1080,7 @@ const acts = {
 };
 let armT = null, undoT = null;
 /* ---------- workout done: an unreasonable amount of confetti and a cat with a balloon ---------- */
-const PARTY_LINES = { pull: 'Arms snatched, baby girl!', shoulders: 'Boulder shoulders unlocked, queen!', legs: 'Booty built. Body tea is brewing!', abs: 'Core of steel, princess!', walk: '10k queen! Those legs walked.' };
+const PARTY_LINES = { pull: 'Sleeveless season is open, baby girl!', shoulders: 'Boulder shoulders unlocked, queen!', legs: 'Booty built. Body tea is brewing!', abs: 'Waist snatched, princess!', walk: '10k queen! Those legs walked.' };
 const PARTY_POLITE = { pull: 'Arms day done!', shoulders: 'Shoulders done!', legs: 'Legs done!', abs: 'Pilates done!', walk: 'Walk done!' };
 const CAT_SVG = `<svg class="partycat" viewBox="0 0 200 300" aria-hidden="true">
   <g class="balloon"><path d="M128 118 C120 150 132 175 118 205" fill="none" stroke="#c9bcc4" stroke-width="2"/>

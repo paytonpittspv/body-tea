@@ -25,7 +25,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; text-align: l
   padding-top: env(safe-area-inset-top); }
 header { flex: none; height: 52px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; letter-spacing: .2px; }
-.brand img { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--pink); object-fit: cover; }
+.brand img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
 .brand b { color: var(--pink); }
 .gear { width: 44px; height: 44px; display: grid; place-items: center; color: var(--mute); }
 
