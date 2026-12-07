@@ -185,7 +185,7 @@ async function mealPhoto(req, env) {
     name: String(it.name || 'Restaurant food').slice(0, 60), portion: String(it.portion || '1 serving').slice(0, 40),
     kcal: num(it.calories), p: num(it.protein_g), c: num(it.carbs_g), f: num(it.fiber_g),
   })).filter((it) => it.kcal > 0 || it.p > 0 || it.c > 0);
-  if (!items.length) return json({ error: 'unreadable' }, 502);
+  if (!items.length) return json({ error: 'unreadable', raw }, 502);
   return json({ items, note: String(out.note || '').slice(0, 200) });
 }
 
