@@ -432,5 +432,15 @@ function syncNow() {
 if ('serviceWorker' in navigator && !params.get('nosw')) navigator.serviceWorker.register('./sw.js').catch(() => {});
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { planCache = null; render(); queueSync(); } });
 document.addEventListener('gesturestart', (e) => e.preventDefault());
+// Netlify's free plan adds a "Powered by Netlify" badge in the bottom-right corner.
+// Leave it alone and give the tab bar and pinned buttons room underneath it instead.
+const badgeRoom = () => {
+  const f = document.getElementById('nl-badge-frame');
+  const h = f && f.getBoundingClientRect().height;
+  document.documentElement.style.setProperty('--badge', h ? Math.ceil(h) + 'px' : '0px');
+};
+new MutationObserver(badgeRoom).observe(document.body, { childList: true });
+window.addEventListener('resize', badgeRoom);
+badgeRoom();
 render();
 queueSync();
