@@ -1,0 +1,13 @@
+{
+  "name": "body-tea",
+  "version": "1.0.0",
+  "description": "Pink-and-black habit app: shift-aware workouts, water, food log, and rude reminders.",
+  "scripts": {},
+  "license": "ISC",
+  "dependencies": {
+    "@netlify/blobs": "^11.1.12",
+    "web-push": "^4.0.0"
+  },
+  "private": true,
+  "type": "module"
+}

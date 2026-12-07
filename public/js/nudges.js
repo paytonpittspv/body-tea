@@ -1,0 +1,93 @@
+// Shared by the app and by the Netlify function that sends the phone notifications.
+// Decides WHEN to nag (based on her shift) and WHAT to say.
+
+export const ROASTS = {
+  food: [
+    'You will never reach body tea without fuel.',
+    'No meal? No booty...',
+    'This is not giving slim thick... log your meal.',
+    'Damn... could be a homeowner with that lack of activity.',
+    'Your food log is emptier than your excuses. Log it.',
+    'Muscles do not grow on vibes. Eat and log it.',
+  ],
+  walk: [
+    'Oink oink.',
+    'Oink oink. 10k steps. Go.',
+    'Those steps are not going to walk themselves.',
+    'Damn... could be a homeowner with that lack of activity.',
+  ],
+  gym: [
+    'Oink oink. The gym is literally in your building.',
+    'Damn... could be a homeowner with that lack of activity.',
+    'Those weights are not going to lift themselves, princess.',
+    'Skipping today? Bold. Wrong, but bold.',
+  ],
+  water: [
+    'Your bottle is still full. Embarrassing. Drink.',
+    'Dry as a cracker over here. 32 oz. Now.',
+    'Hydrate or stay crusty. Your choice.',
+  ],
+};
+
+export const POLITE = {
+  food: ['Reminder: log what you ate today.'],
+  walk: ['Reminder: get your 10k steps in.'],
+  gym: ['Reminder: today\'s workout is waiting.'],
+  water: ['Reminder: time for another bottle of water.'],
+};
+
+export function roastFor(kind, roastMode = true, seed = Date.now()) {
+  const list = (roastMode ? ROASTS : POLITE)[kind] || [];
+  return list[Math.abs(Math.floor(seed)) % list.length] || '';
+}
+
+const T = (h, m = 0) => h * 60 + m;
+
+// day = { shift: 'off' | 'day' | 'night', afterNight: bool, plan: 'walk' | 'pull' | ... }
+// Times assume 7-to-7 shifts: after a night she sleeps until mid-afternoon,
+// and before a night she leaves around 6 pm.
+export function slotsFor(day) {
+  const move = day.plan === 'walk' ? 'walk' : 'gym';
+  const s = [];
+  const add = (id, at, kind, need) => s.push({ id, at, kind, need });
+  if (day.afterNight && day.shift === 'night') {
+    add('f1', T(16), 'food', 1); add('w1', T(17, 30), 'water', 1); add('m1', T(17), move, 1);
+  } else if (day.afterNight) {
+    add('f1', T(16), 'food', 1); add('f2', T(20), 'food', 2);
+    add('w1', T(17), 'water', 1); add('w2', T(21), 'water', 2);
+    add('m1', T(18, 30), move, 1); add('m2', T(21), move, 1);
+  } else if (day.shift === 'night') {
+    add('f1', T(10, 30), 'food', 1); add('f2', T(14, 30), 'food', 2);
+    add('w1', T(13), 'water', 1); add('w2', T(17, 30), 'water', 2);
+    add('m1', T(15), move, 1); add('m2', T(17), move, 1);
+  } else if (day.shift === 'day') {
+    add('f1', T(10, 30), 'food', 1); add('f2', T(14, 30), 'food', 2); add('f3', T(20, 30), 'food', 3);
+    add('w1', T(14), 'water', 1); add('w2', T(20, 30), 'water', 2);
+    add('m1', T(20), move, 1); add('m2', T(21, 30), move, 1);
+  } else {
+    add('f1', T(10, 30), 'food', 1); add('f2', T(14, 30), 'food', 2); add('f3', T(20), 'food', 3);
+    add('w1', T(14), 'water', 1); add('w2', T(20, 30), 'water', 2);
+    add('m1', T(18, 30), move, 1); add('m2', T(21), move, 1);
+  }
+  return s;
+}
+
+// progress = { foods: n, water: n, moveDone: bool }
+export function unmet(slot, progress = {}) {
+  if (slot.kind === 'food') return (progress.foods || 0) < slot.need;
+  if (slot.kind === 'water') return (progress.water || 0) < slot.need;
+  return !progress.moveDone;
+}
+
+// slots that came due in (fromMin, toMin] and are still not done
+export function dueNudges(day, progress, fromMin, toMin, sent = []) {
+  return slotsFor(day).filter((s) => s.at > fromMin && s.at <= toMin && unmet(s, progress) && !sent.includes(s.id));
+}
+
+// the most recent overdue thing right now (for the in-app banner)
+export function currentNag(day, progress, nowMin) {
+  const late = slotsFor(day).filter((s) => s.at <= nowMin && unmet(s, progress));
+  const order = { walk: 0, gym: 0, food: 1, water: 2 };
+  late.sort((a, b) => order[a.kind] - order[b.kind] || b.at - a.at);
+  return late[0] || null;
+}
