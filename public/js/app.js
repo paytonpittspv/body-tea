@@ -398,10 +398,15 @@ const foodPill = () => `<span class="pill good">${sass(pickBy(['Fed and thriving
 // what she hears for trying to dodge today's plan
 function swapRoast(from, to) {
   if (!S.settings.roast) return `Today's plan is ${WORKOUTS[from].name}. Switch anyway?`;
-  if (from === 'legs') return 'Skipping leg day? The booty just filed a complaint.';
-  if (to === 'walk') return 'A walk instead of lifting? Okay, grandma Anna.';
-  if (to === 'abs') return 'Lying on a mat instead? Interesting choice, princess.';
-  return 'So you want to be a baby today, baby girl?';
+  const was = WORKOUTS[from].short;
+  // each workout she switches to gets its own roast
+  return {
+    walk: "Walking? That's your favorite. It can't be that bad of a day, princess.",
+    abs: 'Pilates instead? Lying on a mat is not a whole plan, baby girl.',
+    shoulders: `Shoulders instead of ${was}? Boulder shoulders won't cover for skipping that, queen.`,
+    legs: "Legs instead? Okay, booty over plans. I'll allow it this once.",
+    pull: `Arms instead of ${was}? The sleeveless tops will thank you, but I'm watching you, Anna.`,
+  }[to] || 'So you want to be a baby today, baby girl?';
 }
 const swapLabel = (k) => {
   const cur = planOf(todayStr());
