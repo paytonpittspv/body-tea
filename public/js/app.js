@@ -92,7 +92,8 @@ function viewToday() {
   // the goal is "hydrated"; one bottle past it is the bonus and gets the big compliment
   const bonus = l.water > st.bottles;
   const waterState = bonus ? 'superb' : !left ? 'good' : l.water ? 'going' : u.water ? 'urgent' : '';
-  const waterPill = bonus ? `<span class="pill superb">${sass(pickBy(['Mermaid mode unlocked ✓', 'Glowing from the inside ✓', 'Hydration hall of fame ✓', 'Skin is skinning ✓', 'Built different ✓'], daySeed()), 'Bonus bottle ✓')}</span>`
+  const waterPill = l.water > 4 ? `<span class="pill superb">${sass('Alright now... pipe down', "That's plenty for today")}</span>`
+    : bonus ? `<span class="pill superb">${sass(pickBy(['Mermaid mode unlocked ✓', 'Glowing from the inside ✓', 'Hydration hall of fame ✓', 'Skin is skinning ✓', 'Built different ✓'], daySeed()), 'Bonus bottle ✓')}</span>`
     : !left ? `<span class="pill good">${sass('Hydrated queen ✓', 'Goal hit ✓')}</span>`
     : l.water ? `<span class="pill going">${left} to go</span>` : u.water ? u.pill : '';
   // one small bottle per bottle she has had (tap one to take it back), then a small + to add the next one
