@@ -34,7 +34,7 @@ export function localNow(tz, now = new Date()) {
 export function pending(rec, now = new Date(), windowMin = 20) {
   const { date, min } = localNow(rec.tz, now);
   const day = rec.days && rec.days[date];
-  if (!day) return { date, due: [] };
+  if (!day || !rec.hasSchedule) return { date, due: [] }; // no schedule yet = can't know when she works, so stay quiet
   const sent = (rec.sent && rec.sent[date]) || [];
   return { date, due: dueNudges(day, (rec.progress && rec.progress[date]) || {}, min - windowMin, min, sent) };
 }
@@ -118,7 +118,7 @@ async function api(req, env) {
     await env.BT.put(key, JSON.stringify({
       sub, tz: String(body.tz || 'America/New_York'), roast: body.roast !== false,
       days: body.days || {}, progress: body.progress || {}, sent: prev.sent || {},
-      stepsId: STEP_ID.test(body.stepsId || '') ? body.stepsId : null, stepGoal: +body.stepGoal || 10000,
+      stepsId: STEP_ID.test(body.stepsId || '') ? body.stepsId : null, stepGoal: +body.stepGoal || 10000, hasSchedule: body.hasSchedule === true,
     }));
     return json({ ok: true });
   }

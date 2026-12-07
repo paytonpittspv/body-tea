@@ -243,6 +243,7 @@ const STATUS = {
   },
   reminders() {
     if (!S.push) return { text: 'Phone notifications are off', warn: true };
+    if (!Object.keys(S.shifts).length) return { text: 'Waiting for her schedule · nothing sends until it is saved', warn: true };
     return { text: `${S.settings.roast ? 'Roasts' : 'Polite reminders'} · timed around her shifts`, warn: false };
   },
   schedule() {
@@ -288,10 +289,11 @@ const SECTIONS = {
     return [
       fold('test', 'Send a test', note('test') || (S.push ? 'Sends one reminder to this phone now' : 'Turn on phone notifications first'),
         `<button class="btn" data-act="testpush">Send a test</button>`, !S.push && !note('test')),
-      fold('times', 'When they come', 'Only if that thing is not done yet',
+      fold('times', 'When they come', 'Never during a shift · only if not done yet',
         line('Off day', { shift: 'off', plan: 'legs' }) + line('Day shift', { shift: 'day', plan: 'legs' }) +
         line('Before a night', { shift: 'night', plan: 'legs' }) + line('After a night', { shift: 'off', afterNight: true, plan: 'walk' }) +
-        line('Between nights', { shift: 'night', afterNight: true, plan: 'walk' })),
+        line('Between nights', { shift: 'night', afterNight: true, plan: 'walk' }) +
+        '<p>Nothing is sent 7 to 7 on a work day or night, or before her schedule is saved.</p>'),
     ];
   } },
   schedule: { name: 'Schedule', folds: () => {
@@ -689,7 +691,7 @@ function syncNow() {
   for (const d of [addDays(t, -1), t]) prog[d] = progress(d);
   fetch('/api/sync', {
     method: 'POST', keepalive: true,
-    body: JSON.stringify({ sub: S.push, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, roast: S.settings.roast, days, progress: prog, stepsId: S.stepsId, stepGoal: S.settings.stepGoal }),
+    body: JSON.stringify({ sub: S.push, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, roast: S.settings.roast, days, progress: prog, stepsId: S.stepsId, stepGoal: S.settings.stepGoal, hasSchedule: Object.keys(S.shifts).length > 0 }),
   }).catch(() => {});
 }
 

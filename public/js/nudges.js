@@ -61,8 +61,9 @@ export function slotsFor(day) {
     add('w1', T(13), 'water', 1); add('w2', T(17, 30), 'water', 2);
     add('m1', T(15), move, 1); add('m2', T(17), move, 1);
   } else if (day.shift === 'day') {
-    add('f1', T(10, 30), 'food', 1); add('f2', T(14, 30), 'food', 2); add('f3', T(20, 30), 'food', 3);
-    add('w1', T(14), 'water', 1); add('w2', T(20, 30), 'water', 2);
+    // she works 7 am to 7 pm: everything waits until she's off
+    add('f1', T(19, 30), 'food', 2); add('f2', T(21), 'food', 3);
+    add('w1', T(19, 45), 'water', 1); add('w2', T(21), 'water', 2);
     add('m1', T(20), move, 1); add('m2', T(21, 30), move, 1);
   } else {
     add('f1', T(10, 30), 'food', 1); add('f2', T(14, 30), 'food', 2); add('f3', T(20), 'food', 3);
@@ -79,9 +80,19 @@ export function unmet(slot, progress = {}) {
   return !progress.moveDone;
 }
 
+// Shifts run 7 to 7. Nothing is ever sent while she is at work:
+// day shift 7 am-7 pm, night shift from 7 pm, and the morning after a night until 7 am.
+export function atWork(day, min) {
+  if (day.shift === 'day' && min >= T(7) && min < T(19)) return true;
+  if (day.shift === 'night' && min >= T(19)) return true;
+  if (day.afterNight && min < T(7)) return true;
+  return false;
+}
+
 // slots that came due in (fromMin, toMin] and are still not done
 export function dueNudges(day, progress, fromMin, toMin, sent = []) {
-  return slotsFor(day).filter((s) => s.at > fromMin && s.at <= toMin && unmet(s, progress) && !sent.includes(s.id));
+  if (atWork(day, toMin)) return [];
+  return slotsFor(day).filter((s) => s.at > fromMin && s.at <= toMin && !atWork(day, s.at) && unmet(s, progress) && !sent.includes(s.id));
 }
 
 // the most recent overdue thing right now (for the in-app banner)
