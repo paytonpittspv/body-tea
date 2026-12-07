@@ -346,3 +346,42 @@ a.link { display: inline-block; text-decoration: none; }
 .card.superb .cup svg { fill: var(--purple); stroke: var(--purple); }
 .card.superb .plus span { border-color: var(--purple); color: var(--purpletext); }
 .pill.superb { background: linear-gradient(90deg, var(--purple), var(--pink)); color: #000; white-space: nowrap; flex: none; }
+
+/* ---------- softer settings ---------- */
+.shead2 { flex: none; padding: 8px 16px 10px; background: linear-gradient(180deg, var(--pinkdim), transparent); }
+.shead2.top { display: flex; align-items: center; justify-content: space-between; padding: 14px 10px 12px 20px; }
+.shead2 h2 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -.3px; line-height: 1.1; color: var(--text); }
+.shead2 .back { padding: 0; margin-left: -2px; }
+.softx { width: 44px; height: 44px; display: grid; place-items: center; }
+.softx span { width: 32px; height: 32px; border-radius: 50%; background: var(--card); border: 1px solid var(--line); color: var(--mute); display: grid; place-items: center; font-size: 22px; line-height: 1; padding-bottom: 2px; box-sizing: border-box; }
+.slist { padding: 2px 14px 14px; }
+.sgroup { background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; margin-bottom: 14px; }
+.sgroup .srow, .sgroup .mrow { padding-left: 14px; padding-right: 12px; }
+.sgroup > * + * { border-top: 1px solid var(--line); }
+.sgroup .ico { color: var(--pinkstrong, var(--pink)); }
+
+/* grows out of the gear, right to left; folds back into it on close */
+@keyframes cogIn { from { clip-path: circle(0 at var(--cog-x, calc(100% - 36px)) var(--cog-y, 26px)); opacity: .4; } to { clip-path: circle(150% at var(--cog-x, calc(100% - 36px)) var(--cog-y, 26px)); opacity: 1; } }
+@keyframes cogOut { from { clip-path: circle(150% at var(--cog-x, calc(100% - 36px)) var(--cog-y, 26px)); opacity: 1; } to { clip-path: circle(0 at var(--cog-x, calc(100% - 36px)) var(--cog-y, 26px)); opacity: .4; } }
+@keyframes slideIn { from { transform: translateX(40%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes slideBack { from { transform: translateX(-30%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes softFade { from { opacity: 0; } to { opacity: 1; } }
+.sheet.cog-in { animation: cogIn .34s cubic-bezier(.2, .8, .2, 1) both; }
+.sheet.cog-out { animation: cogOut .23s ease-in both; }
+.sheet.slide-in { animation: slideIn .26s cubic-bezier(.2, .8, .2, 1) both; }
+.sheet.slide-back { animation: slideBack .26s cubic-bezier(.2, .8, .2, 1) both; }
+#sheet { background: transparent; padding: 0; }
+#sheet .sheet { background: var(--bg); box-sizing: border-box; padding-top: env(safe-area-inset-top); padding-bottom: max(env(safe-area-inset-bottom), var(--badge, 0px)); }
+@media (prefers-reduced-motion: reduce) {
+  .sheet.cog-in, .sheet.slide-in, .sheet.slide-back { animation: softFade .15s ease both; }
+  .sheet.cog-out { animation: none; }
+}
+@media (max-height: 700px) {
+  .shead2.top { padding: 6px 8px 6px 18px; }
+  .shead2 h2 { font-size: 24px; }
+  .slist { padding-bottom: 8px; }
+  .sgroup { margin-bottom: 8px; }
+  .sgroup .srow, .sgroup .mrow { padding-top: 6px; padding-bottom: 6px; }
+  .stext i { font-size: 13.5px; }
+  .stext b { font-size: 17px; }
+}

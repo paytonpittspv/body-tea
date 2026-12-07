@@ -559,8 +559,7 @@ const SECTIONS = {
 function sheetSettings() {
   if (ui.sec) {
     const s = SECTIONS[ui.sec];
-    return `<div class="sheet"><div class="strip"><span>${s.name}</span></div>
-      <button class="back" data-act="secback">‹ Settings</button>
+    return `<div class="sheet ${ui.anim || ''}"><div class="shead2"><button class="back" data-act="secback">‹ Settings</button><h2>${s.name}</h2></div>
       <div class="scroll folds">${s.folds().join('')}</div></div>`;
   }
   const st = S.settings, ps = pushState();
@@ -570,18 +569,21 @@ function sheetSettings() {
     const s = STATUS[sec]();
     return `<button class="mrow" data-act="sec" data-sec="${sec}">${ico(icon)}<span class="stext"><b>${name}</b><i class="${s.warn ? 'warn' : ''}">${esc(s.text)}</i></span><span class="chev">›</span></button>`;
   };
-  return `<div class="sheet"><div class="strip"><span>Settings</span><button class="stripx" data-act="close" aria-label="Close settings">×</button></div>
+  return `<div class="sheet ${ui.anim || ''}"><div class="shead2 top"><h2>Settings</h2><button class="softx" data-act="close" aria-label="Close settings"><span>×</span></button></div>
   <div class="slist">
+    <div class="sgroup">
     ${sw('roast', 'roast', 'Roast mode', st.roast ? 'Rude reminders' : 'Polite reminders', st.roast)}
     ${sw('push', 'bell', 'Phone notifications', ps.text, !!S.push, ps.warn)}
     ${sw('dark', 'moon', 'Dark mode', st.theme ? 'Set here' : 'Following the phone', isDark())}
-    <hr class="sdiv">
+    </div>
+    <div class="sgroup">
     ${row('goals', 'goals', 'Daily goals')}
     ${row('reminders', 'clock', 'Reminders')}
     ${row('schedule', 'cal', 'Schedule')}
     ${row('steps', 'steps', 'Step tracking')}
     ${row('data', 'data', 'Your data')}
     ${row('about', 'info', 'About')}
+    </div>
   </div></div>`;
 }
 
@@ -727,8 +729,19 @@ function render() {
 const defaultMeal = () => { const h = now().getHours(); return h < 11 ? 'Breakfast' : h < 15 ? 'Lunch' : h < 21 ? 'Dinner' : 'Snacks'; };
 const acts = {
   tab: (e) => { if (e.dataset.tab === 'workout' && ui.tab === 'workout') ui.wsess = false; ui.tab = e.dataset.tab; ui.msg = ''; ui.pr = null; },
-  sheet: (e) => { ui.sheet = e.dataset.sheet; },
-  close: () => { ui.sheet = null; ui.exi = null; ui.add = null; ui.review = null; ui.sec = null; ui.fold = null; ui.note = null; ui.armed = null; },
+  sheet: (e) => {
+    ui.sheet = e.dataset.sheet;
+    if (ui.sheet === 'settings') { cogOrigin(e); ui.anim = 'cog-in'; }
+  },
+  close: () => {
+    if (ui.sheet === 'settings' && !REDUCED()) { // fold back into the cog, then close
+      const el = $('#sheet .sheet'); if (el) { el.classList.remove('cog-in', 'slide-in', 'slide-back'); el.classList.add('cog-out'); }
+      setTimeout(() => { closeSheet(); render(); }, 230);
+      return false;
+    }
+    closeSheet();
+  },
+  _close: () => { ui.sheet = null; ui.exi = null; ui.add = null; ui.review = null; ui.sec = null; ui.fold = null; ui.note = null; ui.armed = null; },
   addwater: () => { L(todayStr()).water++; save(); },
   undowater: () => { const l = L(todayStr()); if (l.water > 0) l.water--; save(); },
   ex: (e) => { const d = todayStr(), l = L(d), k = `${planOf(d)}:${e.dataset.i}`; l.ex[k] = !l.ex[k]; save(); },
@@ -804,8 +817,8 @@ const acts = {
     ui.cal = (r.months.find((mo) => mo.complete) || r.months[0]).ym;
     planCache = null; ui.sheet = null; ui.review = null; ui.msg = 'Schedule saved. Workouts are planned around it.'; save();
   },
-  sec: (e) => { ui.sec = e.dataset.sec; ui.fold = null; ui.note = null; ui.armed = null; },
-  secback: () => { ui.sec = null; ui.fold = null; ui.note = null; ui.armed = null; },
+  sec: (e) => { ui.sec = e.dataset.sec; ui.fold = null; ui.note = null; ui.armed = null; ui.anim = 'slide-in'; },
+  secback: () => { ui.sec = null; ui.fold = null; ui.note = null; ui.armed = null; ui.anim = 'slide-back'; },
   fold: (e) => { ui.fold = ui.fold === e.dataset.id ? null : e.dataset.id; ui.armed = null; },
   sw: (e) => {
     const k = e.dataset.key, knob = e.querySelector('.switch');
@@ -860,12 +873,21 @@ const acts = {
   },
 };
 let armT = null, undoT = null;
+const REDUCED = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const closeSheet = () => acts._close();
+// the settings page grows out of the gear: remember where the gear is
+function cogOrigin(el) {
+  const g = (el && el.getBoundingClientRect) ? el.getBoundingClientRect() : null, app = $('#app').getBoundingClientRect();
+  if (!g) return;
+  $('#app').style.setProperty('--cog-x', `${Math.round(g.left + g.width / 2 - app.left)}px`);
+  $('#app').style.setProperty('--cog-y', `${Math.round(g.top + g.height / 2 - app.top)}px`);
+}
 
 document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-act]');
   if (!el || el.tagName === 'SELECT') return;
   const fn = acts[el.dataset.act];
-  if (fn && fn(el) !== false) render();
+  if (fn && fn(el) !== false) { render(); ui.anim = null; }
 });
 document.addEventListener('change', async (ev) => {
   const t = ev.target;
