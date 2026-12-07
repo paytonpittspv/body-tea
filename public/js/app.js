@@ -1,6 +1,7 @@
 import { WORKOUTS, ROTATION, MEALS, FOODS } from './data.js';
 import { currentNag, roastFor, slotsFor, unmet, gymHeld, RESET_DAY } from './nudges.js';
 import { parseSchedule } from './parse-schedule.js';
+import { startScan, codeVariants } from './scan.js';
 
 /* ---------- helpers ---------- */
 const pad = (n) => String(n).padStart(2, '0');
@@ -273,6 +274,59 @@ function sheetExercise() {
       ${chart}
     </div>
     <div class="pin"><button class="btn" data-act="exsave" id="exsave">${weighted ? `Save ${fmtLb(ui.exw)} · mark done` : 'Mark done'}</button></div></div>`;
+}
+
+function sheetScan() {
+  return `<div class="sheet"><div class="sheethead"><button class="nav" data-act="scanback" aria-label="Back to food search">‹</button><div class="title lg">Scan barcode</div><button class="x big" data-act="close" aria-label="Close">×</button></div>
+    <div class="scroll">
+      <div class="scanbox" id="scanbox"><video id="scanvideo" playsinline muted autoplay></video><div class="scanguide"><span></span></div></div>
+      <div class="scanstatus" id="scanstatus">Starting the camera…</div>
+    </div>
+    <div class="pin"><button class="btn ghost" data-act="scantype">Type the number instead</button></div></div>`;
+}
+
+let scanStop = null;
+async function beginScan() {
+  const v = $('#scanvideo'), st = $('#scanstatus');
+  if (!v) return;
+  try {
+    scanStop = await startScan(v, gotCode, { forceZXing: params.get('zx') === '1' });
+    if (ui.sheet !== 'scan') { scanStop(); scanStop = null; return; } // closed while the camera was starting
+    st.textContent = 'Hold the barcode inside the box';
+  } catch (e) {
+    $('#scanbox') && $('#scanbox').classList.add('off');
+    st.textContent = e.name === 'NotAllowedError'
+      ? 'The camera is blocked. Allow it for Body Tea in your iPhone Settings, or type the number instead.'
+      : e.name === 'NoCameraAPI' ? "This browser can't open the camera here. Type the number instead."
+      : 'Could not start the camera. Type the number instead.';
+  }
+}
+async function lookupBarcode(code) {
+  const mine = S.custom.find((f) => f.barcode && codeVariants(code).includes(f.barcode));
+  if (mine) return { food: mine };
+  const fields = 'product_name,brands,nutriments,serving_size';
+  for (const c of codeVariants(code)) {
+    const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${c}.json?fields=${fields}`).then((x) => x.json());
+    const f = r && r.product ? offMap(r.product) : null;
+    if (f) return { food: { ...f, barcode: code } };
+  }
+  return { food: null };
+}
+async function gotCode(code) {
+  scanStop = null;
+  if (navigator.vibrate) navigator.vibrate(60);
+  const st = $('#scanstatus'); if (st) st.textContent = `Got it: ${code}. Looking it up…`;
+  const a = ui.add;
+  try {
+    const { food } = await lookupBarcode(code);
+    if (!ui.add || ui.sheet !== 'scan') return;
+    if (food) { a.sel = food; a.qty = 1; a.custom = false; }
+    else { a.custom = true; a.sel = null; a.barcode = code; }
+    ui.sheet = 'add'; render();
+  } catch (e) {
+    if (st) st.textContent = `Got ${code}, but couldn't reach the food database. Check your signal and scan again, or type it in.`;
+    setTimeout(() => { if (ui.sheet === 'scan') { $('#scanbox').classList.remove('off'); beginScan(); } }, 2500);
+  }
 }
 
 function sheetMeal() {
@@ -624,12 +678,13 @@ function sheetAdd() {
   if (a.custom) {
     const fld = (k, label, mode = 'decimal') => `<label class="field"><span>${label}</span><input data-c="${k}" inputmode="${mode}" placeholder="${mode === 'text' ? '' : '0'}"></label>`;
     return `<div class="sheet"><div class="sheethead"><button class="nav" data-act="addback" aria-label="Back">‹</button><div class="title lg">Custom food</div><button class="x big" data-act="close" aria-label="Close">×</button></div>
-    <div class="scroll"><div class="card"><div class="fields one">${fld('name', 'Name', 'text')}${fld('serving', 'Serving (like 1 cup)', 'text')}</div>
+    <div class="scroll">${a.barcode ? `<div class="nag soft">${esc(sass(`Barcode ${a.barcode} isn't in the database yet, princess. Add it once and I'll remember it next time.`, `Barcode ${a.barcode} isn't in the database yet. Add it once and it's saved for next time.`))}</div>` : ''}<div class="card"><div class="fields one">${fld('name', 'Name', 'text')}${fld('serving', 'Serving (like 1 cup)', 'text')}</div>
       <div class="fields">${fld('kcal', 'Calories')}${fld('p', 'Protein g')}${fld('c', 'Carbs g')}${fld('f', 'Fiber g')}</div></div></div>
     <div class="pin"><button class="btn" data-act="savecustom">Save and choose servings</button></div></div>`;
   }
   return `<div class="sheet"><div class="sheethead"><div class="title lg">Log food</div><button class="x big" data-act="close" aria-label="Close">×</button></div>
-    <div class="searchbar"><input id="q" type="search" placeholder="Search food or type a barcode number" autocomplete="off" value="${esc(a.q)}"></div>
+    <div class="searchbar"><input id="q" type="search" placeholder="Search food or barcode number" autocomplete="off" value="${esc(a.q)}">
+      <button class="scanbtn" data-act="openscan" aria-label="Scan a barcode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M16 8v8"/></svg><span>Scan</span></button></div>
     <div class="scroll" id="results"></div>
     <div class="pin"><button class="btn ghost" data-act="custom">+ Custom food</button></div></div>`;
 }
@@ -718,8 +773,11 @@ function render() {
   $('#main').innerHTML = views[ui.tab]();
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.dataset.tab === ui.tab));
   const sh = $('#sheet');
-  sh.innerHTML = ui.sheet === 'settings' ? sheetSettings() : ui.sheet === 'add' ? sheetAdd() : ui.sheet === 'review' ? sheetReview() : ui.sheet === 'exercise' ? sheetExercise() : ui.sheet === 'swap' ? sheetSwap() : ui.sheet === 'about' ? sheetAbout() : ui.sheet === 'meal' ? sheetMeal() : '';
+  if (ui.sheet !== 'scan' && scanStop) { scanStop(); scanStop = null; }
+  const keepCamera = ui.sheet === 'scan' && $('#scanvideo');
+  if (!keepCamera) sh.innerHTML = ui.sheet === 'settings' ? sheetSettings() : ui.sheet === 'add' ? sheetAdd() : ui.sheet === 'review' ? sheetReview() : ui.sheet === 'exercise' ? sheetExercise() : ui.sheet === 'swap' ? sheetSwap() : ui.sheet === 'about' ? sheetAbout() : ui.sheet === 'meal' ? sheetMeal() : ui.sheet === 'scan' ? sheetScan() : '';
   sh.hidden = !ui.sheet;
+  if (ui.sheet === 'scan' && !keepCamera) beginScan();
   if (ui.sheet === 'add' && !ui.add.sel && !ui.add.custom) renderResults();
   document.querySelectorAll('.wheel[data-wheel]').forEach((wh) => {
     const w = WHEELS[wh.dataset.wheel];
@@ -798,7 +856,10 @@ const acts = {
     ui.sheet = 'add';
   },
   removeedit: () => { const a = ui.add; L(todayStr()).foods.splice(a.editIdx, 1); save(); ui.add = null; ui.sheet = a.back === 'meal' ? 'meal' : null; },
-  custom: () => { ui.add.custom = true; },
+  custom: () => { ui.add.custom = true; ui.add.barcode = null; },
+  openscan: () => { ui.sheet = 'scan'; },
+  scanback: () => { ui.sheet = 'add'; },
+  scantype: () => { ui.sheet = 'add'; setTimeout(() => { const q = $('#q'); if (q) { q.value = ''; q.placeholder = 'Type the barcode number'; q.focus(); } }, 50); },
   addback: () => {
     const a = ui.add;
     if (a.editIdx != null || (a.back === 'meal' && !a.sel && !a.custom)) { ui.add = null; ui.sheet = a.back === 'meal' ? 'meal' : null; return; }
@@ -817,7 +878,9 @@ const acts = {
   savecustom: () => {
     const v = (k) => ($(`[data-c="${k}"]`).value || '').trim();
     const f = { name: v('name') || 'Custom food', serving: v('serving') || '1 serving', kcal: +v('kcal') || 0, p: +v('p') || 0, c: +v('c') || 0, f: +v('f') || 0 };
-    S.custom = [f, ...S.custom.filter((c) => c.name !== f.name)].slice(0, 60);
+    if (ui.add.barcode) f.barcode = ui.add.barcode;
+    S.custom = [f, ...S.custom.filter((c) => c.name !== f.name && !(f.barcode && c.barcode === f.barcode))].slice(0, 60);
+    ui.add.barcode = null;
     ui.add.custom = false; ui.add.sel = f; ui.add.qty = 1; save();
   },
   month: (e) => { const [y, m] = ui.cal.split('-').map(Number); const d = new Date(y, m - 1 + +e.dataset.n, 1); ui.cal = ymd(d).slice(0, 7); },
