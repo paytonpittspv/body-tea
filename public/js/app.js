@@ -553,7 +553,12 @@ const SECTIONS = {
   about: { name: 'About', folds: () => [
     fold('update', 'Get the latest version', `Body Tea ${VERSION}`,
       `<p>Reloads the app so the newest changes show up. Nothing logged is lost.</p><button class="btn" data-act="update">Reload app</button>`),
-    fold('dev', 'Developer', 'App developed by Payton Pitts', '<p>Body Tea was designed and built by Payton Pitts.</p>'),
+    fold('dev', 'Developer', 'App developed by Payton Pitts', `<div class="note">
+      <div class="eyebrow">A note from Payton</div>
+      <p>This app was made with love and laughter. Mostly laughter, if we're being honest about the roasts. I hope it helps you hop back on your horsie and ride it all the way to body tea.</p>
+      <p>Every "oink oink" comes from a place of love. Every "no meal? no booty" is a public service announcement. This is what happens when your boyfriend learns to code just to remind you to drink water.</p>
+      <p>So drink your water, log your food, lift the heavy things, and remember the gym is literally in your building. I'm proud of you already.</p>
+      <p class="sig">Love, Payton</p></div>`),
     fold('where', 'Where her data lives', 'On this phone only',
       '<p>The food log, workouts, water and schedule are saved on this phone. The reminder server only knows her shift plan and whether today\'s boxes are checked, so it knows when to nag.</p>'),
   ] },

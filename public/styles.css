@@ -390,3 +390,6 @@ a.link { display: inline-block; text-decoration: none; }
 .nag.reset b { font-weight: 800; }
 .nag.reset { padding: 8px 12px; font-size: 14px; }
 @media (max-height: 700px) { #main .nag { padding: 8px 12px; font-size: 14px; } }
+
+.note p { color: var(--text); font-size: 15px; line-height: 1.55; margin: 8px 0 0; }
+.note .sig { font-weight: 700; color: var(--pinkstrong, var(--pink)); margin-top: 12px; }
