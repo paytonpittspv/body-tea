@@ -358,7 +358,7 @@ function viewFood() {
   }).join('');
   return `<div class="scroll">
     <div class="card"><div class="metrics">${metric(t.kcal, '', 'Calories', g.kcal)}${metric(t.p, 'g', 'Protein', g.p)}${metric(t.c, 'g', 'Carbs', g.c)}${metric(t.f, 'g', 'Fiber', g.f)}</div>
-    ${g.kcal || g.p ? '' : '<button class="link" data-act="sheet" data-sheet="settings">Set daily goals</button>'}</div>
+    ${g.kcal || g.p ? '' : '<button class="link" data-act="opengoals">Set daily goals</button>'}</div>
     ${meals}
   </div>
   <div class="pin"><button class="btn" data-act="openadd">+ Log food</button></div>`;
@@ -562,7 +562,7 @@ const SECTIONS = {
 function sheetSettings() {
   if (ui.sec) {
     const s = SECTIONS[ui.sec];
-    return `<div class="sheet ${ui.anim || ''}"><div class="shead2"><button class="back" data-act="secback">‹ Settings</button><h2>${s.name}</h2></div>
+    return `<div class="sheet ${ui.anim || ''}"><div class="shead2"><button class="back" data-act="secback">‹ ${ui.secFrom ? 'Back' : 'Settings'}</button><h2>${s.name}</h2></div>
       <div class="scroll folds">${s.folds().join('')}</div></div>`;
   }
   const st = S.settings, ps = pushState();
@@ -744,7 +744,7 @@ const acts = {
     }
     closeSheet();
   },
-  _close: () => { ui.sheet = null; ui.exi = null; ui.add = null; ui.review = null; ui.sec = null; ui.fold = null; ui.note = null; ui.armed = null; },
+  _close: () => { ui.secFrom = null; ui.sheet = null; ui.exi = null; ui.add = null; ui.review = null; ui.sec = null; ui.fold = null; ui.note = null; ui.armed = null; },
   addwater: () => { L(todayStr()).water++; save(); },
   undowater: () => { const l = L(todayStr()); if (l.water > 0) l.water--; save(); },
   ex: (e) => { const d = todayStr(), l = L(d), k = `${planOf(d)}:${e.dataset.i}`; l.ex[k] = !l.ex[k]; save(); },
@@ -821,7 +821,10 @@ const acts = {
     planCache = null; ui.sheet = null; ui.review = null; ui.msg = 'Schedule saved. Workouts are planned around it.'; save();
   },
   sec: (e) => { ui.sec = e.dataset.sec; ui.fold = null; ui.note = null; ui.armed = null; ui.anim = 'slide-in'; },
-  secback: () => { ui.sec = null; ui.fold = null; ui.note = null; ui.armed = null; ui.anim = 'slide-back'; },
+  opengoals: () => { ui.sheet = 'settings'; ui.sec = 'goals'; ui.secFrom = ui.tab; ui.fold = 'kcal'; ui.anim = 'slide-in'; },
+  secback: () => {
+    if (ui.secFrom) { ui.secFrom = null; closeSheet(); return; } // came straight from another page: go back there
+    ui.sec = null; ui.fold = null; ui.note = null; ui.armed = null; ui.anim = 'slide-back'; },
   fold: (e) => { ui.fold = ui.fold === e.dataset.id ? null : e.dataset.id; ui.armed = null; },
   sw: (e) => {
     const k = e.dataset.key, knob = e.querySelector('.switch');
