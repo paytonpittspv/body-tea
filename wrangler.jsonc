@@ -14,7 +14,7 @@
     { "binding": "BT", "id": "4e924b0faaa34523a3d706bed19f6908" }
   ],
   "vars": {
-    "VAPID_PUBLIC_KEY": "BERP6KcC8m0TIcnfbrjhEnNkd69eeZ83q-0CfFC358N2CwrVarA3Wws3D324P21fsggExIPYKfc7u1u6dGljvrw",
+    "VAPID_PUBLIC_KEY": "BOFH0Jq_ejyBM6O190Fm2bzrg1w4jWyeeDknM2tmLaWtnWXuoNUQNRXIAE-G8nMFawltlykZx5hB4ryMp8Y0JmA",
     "VAPID_SUBJECT": "mailto:paytonpitts.apps@gmail.com"
   }
   // VAPID_PRIVATE_KEY is a secret: add it in the dashboard (Settings > Variables and Secrets), never here.
