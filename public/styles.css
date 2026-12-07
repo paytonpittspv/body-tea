@@ -1,6 +1,6 @@
 :root {
   --bg: #0b0b0d; --card: #17171b; --line: #2a2a31; --text: #fff; --mute: #a3a3ad;
-  --pink: #ff4fa3; --pink2: #ff8cc6; --pinkdim: rgba(255, 79, 163, .16);
+  --pink: #ffa9d0; --pink2: #ffcde4; --pinkdim: rgba(255, 169, 208, .15); --yellow: #ffd84a;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; margin: 0; background: #000; color: var(--text); overscroll-behavior: none; touch-action: manipulation;
@@ -44,6 +44,11 @@ nav { flex: none; display: flex; border-top: 1px solid var(--line); background: 
 .bar span { display: block; height: 100%; background: var(--pink); border-radius: 3px; }
 .pill { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: var(--line); color: var(--mute); vertical-align: middle; }
 .pill.ok { background: var(--pink); color: #000; font-size: 13px; padding: 5px 12px; }
+.pill.warn { background: var(--yellow); color: #000; white-space: nowrap; flex: none; }
+.card.urgent { border-color: var(--yellow); }
+.card.urgent .eyebrow { color: var(--yellow); }
+.card.urgent .bar span { background: var(--yellow); }
+.card.urgent .bottle:not(.full) { border-color: var(--yellow); }
 .nag { background: var(--pink); color: #000; font-weight: 800; font-size: 16px; line-height: 1.25; border-radius: 14px; padding: 12px 14px; }
 .nag.soft { background: var(--pinkdim); color: var(--pink2); font-weight: 600; font-size: 14px; }
 

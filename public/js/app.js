@@ -1,5 +1,5 @@
 import { WORKOUTS, ROTATION, MEALS, FOODS } from './data.js';
-import { currentNag, roastFor } from './nudges.js';
+import { currentNag, roastFor, slotsFor, unmet } from './nudges.js';
 import { parseSchedule } from './parse-schedule.js';
 
 /* ---------- helpers ---------- */
@@ -12,7 +12,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const params = new URLSearchParams(location.search);
-const now = () => { const d = new Date(); const o = params.get('date'); if (o) { const t = parseD(o); t.setHours(d.getHours(), d.getMinutes()); return t; } return d; };
+const now = () => { const d = new Date(); const o = params.get('date'); const tm = params.get('time'); if (tm) d.setHours(+tm.split(':')[0], +tm.split(':')[1] || 0); if (o) { const t = parseD(o); t.setHours(d.getHours(), d.getMinutes()); return t; } return d; };
 const todayStr = () => ymd(now());
 const r0 = (n) => Math.round(n);
 
@@ -64,10 +64,21 @@ function totals(d) {
 const progress = (d) => ({ foods: L(d).foods.length, water: L(d).water, moveDone: moveDone(d) });
 const shiftLabel = (d) => ({ off: 'Off day', day: 'Day shift', night: 'Night shift' }[shiftOf(d)]);
 
+// yellow "running out of time" state: something that should be done by now is not
+function urgency(d, nowMin) {
+  const info = dayInfo(d), prog = progress(d);
+  const late = (k) => slotsFor(info).some((s) => (k === 'move' ? s.kind === 'walk' || s.kind === 'gym' : s.kind === k) && s.at <= nowMin && unmet(s, prog));
+  const left = (info.shift === 'night' ? 18 * 60 : 24 * 60) - nowMin; // before a night shift the day ends when she leaves
+  const txt = left <= 0 ? 'Last call' : left >= 60 ? `${Math.floor(left / 60)}h left` : `${left}m left`;
+  const pill = `<span class="pill warn">${txt}</span>`;
+  return { move: late('move'), food: late('food'), water: late('water'), pill };
+}
+
 /* ---------- views ---------- */
 function viewToday() {
   const d = todayStr(), dt = now(), p = planOf(d), w = WORKOUTS[p], l = L(d), st = S.settings;
-  const nag = currentNag(dayInfo(d), progress(d), dt.getHours() * 60 + dt.getMinutes());
+  const nowMin = dt.getHours() * 60 + dt.getMinutes();
+  const nag = currentNag(dayInfo(d), progress(d), nowMin), u = urgency(d, nowMin);
   const t = totals(d), g = st.goals;
   const done = moveDone(d);
   const moveBig = p === 'walk' ? `${l.steps.toLocaleString()}<small> / ${st.stepGoal.toLocaleString()} steps</small>` : `${exDone(d)}<small> / ${w.ex.length} exercises</small>`;
@@ -78,18 +89,18 @@ function viewToday() {
     `<div class="metric"><div class="num">${r0(v)}<small>${unit}</small></div><div class="lbl">${label}</div>${goal ? `<div class="lbl goal">of ${r0(goal)}</div>` : ''}<div class="bar"><span style="width:${goal ? Math.min(100, (v / goal) * 100) : 0}%"></span></div></div>`;
   return `<div class="scroll">
     ${nag ? `<div class="nag">${esc(roastFor(nag.kind, st.roast, dt.getDate() * 7 + nag.at))}</div>` : ''}
-    <button class="card tap" data-act="tab" data-tab="workout">
-      <div class="eyebrow">${DOW[dt.getDay()]}, ${MONTHS[dt.getMonth()].slice(0, 3)} ${dt.getDate()} · ${shiftLabel(d)}${dayInfo(d).afterNight ? ' · off nights' : ''}</div>
+    <button class="card tap ${u.move ? 'urgent' : ''}" data-act="tab" data-tab="workout">
+      <div class="row"><div class="eyebrow">${DOW[dt.getDay()]}, ${MONTHS[dt.getMonth()].slice(0, 3)} ${dt.getDate()} · ${shiftLabel(d)}${dayInfo(d).afterNight ? ' · off nights' : ''}</div>${u.move ? u.pill : ''}</div>
       <div class="row"><div class="big">${moveBig}</div>${done ? '<span class="pill ok">Done</span>' : ''}</div>
       <div class="title">${esc(w.name)}</div>
       <div class="bar"><span style="width:${pct * 100}%"></span></div>
     </button>
-    <div class="card">
-      <div class="eyebrow">Water</div>
+    <div class="card ${u.water ? 'urgent' : ''}">
+      <div class="row"><div class="eyebrow">Water</div>${u.water ? u.pill : ''}</div>
       <div class="row"><div class="big">${l.water * st.bottleOz}<small> / ${st.bottles * st.bottleOz} oz</small></div><div class="bottles">${bottles}</div></div>
     </div>
-    <button class="card tap" data-act="tab" data-tab="food">
-      <div class="eyebrow">Food · ${l.foods.length} logged</div>
+    <button class="card tap ${u.food ? 'urgent' : ''}" data-act="tab" data-tab="food">
+      <div class="row"><div class="eyebrow">Food · ${l.foods.length} logged</div>${u.food ? u.pill : ''}</div>
       <div class="metrics">${metric(t.kcal, '', 'Calories', g.kcal)}${metric(t.p, 'g', 'Protein', g.p)}${metric(t.c, 'g', 'Carbs', g.c)}${metric(t.f, 'g', 'Fiber', g.f)}</div>
     </button>
   </div>`;
