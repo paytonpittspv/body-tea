@@ -3,7 +3,7 @@
   --pink: #ffa9d0; --pink2: #ffcde4; --pinkdim: rgba(255, 169, 208, .15);
   --yellow: #ffd84a; --warn: #ffd84a; --bar: #0f0f12; --outer: #000;
   --track: #2a2a31; --track-line: #3b3b45; --danger: #ff5a64; --accent-sw: #ffa9d0;
-  --green: #4ade80; --greentext: #4ade80; --blue: #7cc4ff; --bluetext: #7cc4ff;
+  --green: #4ade80; --greentext: #4ade80; --blue: #7cc4ff; --bluetext: #7cc4ff; --purple: #c39bff; --purpletext: #c39bff;
   color-scheme: dark;
 }
 [data-theme="light"] {
@@ -11,7 +11,7 @@
   --pink: #f6a3c9; --pink2: #c2407c; --pinkdim: rgba(244, 141, 189, .18);
   --yellow: #f6c700; --warn: #9a6400; --bar: #ffffff; --outer: #f3eef1;
   --track: #efe6ec; --track-line: #dccbd5; --danger: #d93843; --accent-sw: #ef7fb3;
-  --green: #34c26a; --greentext: #18803f; --blue: #5aaef5; --bluetext: #1f6fb8;
+  --green: #34c26a; --greentext: #18803f; --blue: #5aaef5; --bluetext: #1f6fb8; --purple: #9b6cf0; --purpletext: #6b3fc4;
   color-scheme: light;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -339,3 +339,10 @@ a.link { display: inline-block; text-decoration: none; }
 .food .x { flex: none; }
 .food .fname { flex: 1; min-width: 0; }
 .chip { min-height: 44px; }
+
+/* water bonus bottle: the big compliment */
+.card.superb { border-color: var(--purple); background: linear-gradient(135deg, color-mix(in srgb, var(--purple) 16%, var(--card)), color-mix(in srgb, var(--pink) 12%, var(--card))); }
+.card.superb .eyebrow { color: var(--purpletext); }
+.card.superb .cup svg { fill: var(--purple); stroke: var(--purple); }
+.card.superb .plus span { border-color: var(--purple); color: var(--purpletext); }
+.pill.superb { background: linear-gradient(90deg, var(--purple), var(--pink)); color: #000; white-space: nowrap; flex: none; }

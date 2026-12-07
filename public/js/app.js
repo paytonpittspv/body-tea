@@ -89,8 +89,11 @@ function viewToday() {
   const goalOz = st.bottles * st.bottleOz, oz = l.water * st.bottleOz;
   // yellow when behind, blue once the first bottle is in, green when the goal is hit
   const left = Math.max(0, st.bottles - l.water);
-  const waterState = !left ? 'good' : l.water ? 'going' : u.water ? 'urgent' : '';
-  const waterPill = !left ? `<span class="pill good">${sass('Hydrated queen ✓', 'Goal hit ✓')}</span>`
+  // the goal is "hydrated"; one bottle past it is the bonus and gets the big compliment
+  const bonus = l.water > st.bottles;
+  const waterState = bonus ? 'superb' : !left ? 'good' : l.water ? 'going' : u.water ? 'urgent' : '';
+  const waterPill = bonus ? `<span class="pill superb">${sass(pickBy(['Mermaid mode unlocked ✓', 'Glowing from the inside ✓', 'Hydration hall of fame ✓', 'Skin is skinning ✓', 'Built different ✓'], daySeed()), 'Bonus bottle ✓')}</span>`
+    : !left ? `<span class="pill good">${sass('Hydrated queen ✓', 'Goal hit ✓')}</span>`
     : l.water ? `<span class="pill going">${left} to go</span>` : u.water ? u.pill : '';
   // one small bottle per bottle she has had (tap one to take it back), then a small + to add the next one
   const MAXB = 6, shown = Math.min(l.water, MAXB);
@@ -113,7 +116,7 @@ function viewToday() {
     </button>
     <div class="card ${waterState}">
       <div class="row"><div class="eyebrow">Water</div>${waterPill}</div>
-      <div class="row"><div class="big">${oz}<small> / ${goalOz} oz</small></div><div class="lbl wnote">${l.water} × ${st.bottleOz} oz${oz > goalOz ? ` · ${oz - goalOz} over` : ''}</div></div>
+      <div class="row"><div class="big">${oz}<small> / ${goalOz} oz</small></div><div class="lbl wnote">${bonus ? `${l.water} × ${st.bottleOz} oz · bonus` : !left ? `1 more = bonus` : `${l.water} × ${st.bottleOz} oz`}</div></div>
       ${plus}
     </div>
     <button class="card tap ${fGood ? 'good' : u.food ? 'urgent' : l.foods.length ? 'going' : ''}" data-act="tab" data-tab="food">
@@ -501,11 +504,11 @@ const SECTIONS = {
     return [
       fold('test', 'Send a test', note('test') || (S.push ? 'Sends one reminder to this phone now' : 'Turn on phone notifications first'),
         `<button class="btn" data-act="testpush">Send a test</button>`, !S.push && !note('test')),
-      fold('times', 'When they come', 'Never during a shift · only if not done yet',
+      fold('times', 'When they come', 'Only water during a shift · only if not done yet',
         line('Off day', { shift: 'off', plan: 'legs' }) + line('Day shift', { shift: 'day', plan: 'legs' }) +
         line('Before a night', { shift: 'night', plan: 'legs' }) + line('After a night', { shift: 'off', afterNight: true, plan: 'walk' }) +
         line('Between nights', { shift: 'night', afterNight: true, plan: 'walk' }) +
-        '<p>Nothing is sent 7 to 7 on a work day or night, or before her schedule is saved.</p>'),
+        '<p>During a shift only water reminders are sent. Nothing at all is sent before her schedule is saved.</p>'),
     ];
   } },
   schedule: { name: 'Schedule', folds: () => {

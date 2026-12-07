@@ -50,6 +50,9 @@ export function slotsFor(day) {
   const move = day.plan === 'walk' ? 'walk' : 'gym';
   const s = [];
   const add = (id, at, kind, need) => s.push({ id, at, kind, need });
+  // water is the one reminder allowed during a shift. A night shift crosses midnight and the
+  // count starts over then, so the back half of the night gets its own reminder.
+  if (day.afterNight) add('wn', T(3), 'water', 1);
   if (day.afterNight && day.shift === 'night') {
     add('f1', T(16), 'food', 1); add('w1', T(17, 30), 'water', 1); add('m1', T(17), move, 1);
   } else if (day.afterNight) {
@@ -58,12 +61,12 @@ export function slotsFor(day) {
     add('m1', T(18, 30), move, 1); add('m2', T(21), move, 1);
   } else if (day.shift === 'night') {
     add('f1', T(10, 30), 'food', 1); add('f2', T(14, 30), 'food', 2);
-    add('w1', T(13), 'water', 1); add('w2', T(17, 30), 'water', 2);
+    add('w1', T(13), 'water', 1); add('w2', T(17, 30), 'water', 2); add('w3', T(22, 30), 'water', 2);
     add('m1', T(15), move, 1); add('m2', T(17), move, 1);
   } else if (day.shift === 'day') {
-    // she works 7 am to 7 pm: everything waits until she's off
+    // she works 7 am to 7 pm: everything but water waits until she's off
     add('f1', T(19, 30), 'food', 2); add('f2', T(21), 'food', 3);
-    add('w1', T(19, 45), 'water', 1); add('w2', T(21), 'water', 2);
+    add('wa', T(11), 'water', 1); add('wb', T(15), 'water', 2); add('w1', T(20), 'water', 2);
     add('m1', T(20), move, 1); add('m2', T(21, 30), move, 1);
   } else {
     add('f1', T(10, 30), 'food', 1); add('f2', T(14, 30), 'food', 2); add('f3', T(20), 'food', 3);
@@ -80,7 +83,7 @@ export function unmet(slot, progress = {}) {
   return !progress.moveDone;
 }
 
-// Shifts run 7 to 7. Nothing is ever sent while she is at work:
+// Shifts run 7 to 7. Nothing but water is sent while she is at work:
 // day shift 7 am-7 pm, night shift from 7 pm, and the morning after a night until 7 am.
 export function atWork(day, min) {
   if (day.shift === 'day' && min >= T(7) && min < T(19)) return true;
@@ -91,8 +94,8 @@ export function atWork(day, min) {
 
 // slots that came due in (fromMin, toMin] and are still not done
 export function dueNudges(day, progress, fromMin, toMin, sent = []) {
-  if (atWork(day, toMin)) return [];
-  return slotsFor(day).filter((s) => s.at > fromMin && s.at <= toMin && !atWork(day, s.at) && unmet(s, progress) && !sent.includes(s.id));
+  const ok = (s) => s.kind === 'water' || (!atWork(day, s.at) && !atWork(day, toMin));
+  return slotsFor(day).filter((s) => s.at > fromMin && s.at <= toMin && ok(s) && unmet(s, progress) && !sent.includes(s.id));
 }
 
 // the most recent overdue thing right now (for the in-app banner)
