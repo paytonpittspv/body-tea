@@ -1,0 +1,21 @@
+{
+  // Cloudflare Worker for Body Tea. The app lives in public/, the server side in worker/index.js.
+  "name": "body-tea",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "kv_namespaces": [
+    // Create a KV namespace called body-tea in the Cloudflare dashboard and put its ID here.
+    { "binding": "BT", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }
+  ],
+  "vars": {
+    "VAPID_PUBLIC_KEY": "BERP6KcC8m0TIcnfbrjhEnNkd69eeZ83q-0CfFC358N2CwrVarA3Wws3D324P21fsggExIPYKfc7u1u6dGljvrw",
+    "VAPID_SUBJECT": "mailto:paytonpitts.apps@gmail.com"
+  }
+  // VAPID_PRIVATE_KEY is a secret: add it in the dashboard (Settings > Variables and Secrets), never here.
+}
