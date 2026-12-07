@@ -86,7 +86,7 @@ export function slotsFor(day) {
 
 // progress = { foods: n, water: n, moveDone: bool }
 export function unmet(slot, progress = {}) {
-  if (slot.kind === 'snack') return true; // a check-in, not a roast: always goes out
+  if (slot.kind === 'snack') return !progress.lateFood; // skipped if she logged food between 8 pm and midnight
   if (slot.kind === 'food') return (progress.foods || 0) < slot.need;
   if (slot.kind === 'water') return (progress.water || 0) < slot.need;
   return !progress.moveDone;

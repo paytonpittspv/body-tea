@@ -65,7 +65,9 @@ function totals(d) {
   for (const f of L(d).foods) { t.kcal += f.kcal * f.qty; t.p += f.p * f.qty; t.c += f.c * f.qty; t.f += f.f * f.qty; }
   return t;
 }
-const progress = (d) => ({ foods: L(d).foods.length, water: L(d).water, moveDone: moveDone(d) });
+const nowMinutes = () => { const t = now(); return t.getHours() * 60 + t.getMinutes(); };
+// lateFood: she logged something between 8 pm and midnight (skips the 11:45 pm night-shift check-in)
+const progress = (d) => ({ foods: L(d).foods.length, water: L(d).water, moveDone: moveDone(d), lateFood: L(d).foods.some((f) => f.at >= 20 * 60) });
 const shiftLabel = (d) => ({ off: 'Off day', day: 'Day shift', night: 'Night shift' }[shiftOf(d)]);
 
 // yellow "running out of time" state: something that should be done by now is not
@@ -851,7 +853,7 @@ const acts = {
   openmeal: (e) => { ui.mealEdit = e.dataset.m; ui.sheet = 'meal'; },
   mqty: (e) => { const f = L(todayStr()).foods[+e.dataset.i]; f.qty = Math.max(0.5, Math.min(20, f.qty + +e.dataset.n)); save(); },
   editfood: (e) => {
-    const i = +e.dataset.i, f = L(todayStr()).foods[i], { qty, meal, ...food } = f;
+    const i = +e.dataset.i, f = L(todayStr()).foods[i], { qty, meal, at, ...food } = f;
     ui.add = { meal, q: '', online: null, sel: food, qty, custom: false, editIdx: i, back: ui.sheet === 'meal' ? 'meal' : null };
     ui.sheet = 'add';
   },
@@ -870,8 +872,8 @@ const acts = {
   meal: (e) => { ui.add.meal = e.dataset.m; },
   addfood: () => {
     const a = ui.add, f = a.sel, foods = L(todayStr()).foods;
-    if (a.editIdx != null) foods[a.editIdx] = { ...f, qty: a.qty, meal: a.meal };
-    else { foods.push({ ...f, qty: a.qty, meal: a.meal }); S.recents = [f, ...S.recents.filter((r) => r.name !== f.name)].slice(0, 12); }
+    if (a.editIdx != null) foods[a.editIdx] = { ...f, qty: a.qty, meal: a.meal, at: foods[a.editIdx].at };
+    else { foods.push({ ...f, qty: a.qty, meal: a.meal, at: nowMinutes() }); S.recents = [f, ...S.recents.filter((r) => r.name !== f.name)].slice(0, 12); }
     if (a.back === 'meal' && a.editIdx == null) ui.mealEdit = a.meal; // adding: show the meal it went into; editing: stay on the meal she was editing
     ui.sheet = a.back === 'meal' ? 'meal' : null; ui.add = null; ui.tab = 'food'; save();
   },
@@ -1063,16 +1065,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { pl
 mq.addEventListener('change', () => { if (!S.settings.theme) { applyTheme(); render(); } });
 applyTheme();
 document.addEventListener('gesturestart', (e) => e.preventDefault());
-// Netlify's free plan adds a "Powered by Netlify" badge in the bottom-right corner.
-// Leave it alone and give the tab bar and pinned buttons room underneath it instead.
-const badgeRoom = () => {
-  const f = document.getElementById('nl-badge-frame');
-  const h = f && f.getBoundingClientRect().height;
-  document.documentElement.style.setProperty('--badge', h ? Math.ceil(h) + 'px' : '0px');
-};
-new MutationObserver(badgeRoom).observe(document.body, { childList: true });
-window.addEventListener('resize', badgeRoom);
-badgeRoom();
+
 render();
 queueSync();
 fetchSteps();
