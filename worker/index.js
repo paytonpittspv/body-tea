@@ -171,15 +171,15 @@ async function mealPhoto(req, env) {
     { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + plate } }];
   if (menu) content.push({ type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + menu } });
   const messages = [{ role: 'system', content: MEAL_SYSTEM }, { role: 'user', content }];
-  let out = null, lastErr = '';
+  let out = null, lastErr = '', raw = '';
   for (const opts of [{ response_format: { type: 'json_schema', json_schema: MEAL_SCHEMA } }, {}]) {
-    try { out = pickJson(await env.AI.run(VISION, { messages, max_tokens: 900, temperature: 0.2, ...opts })); }
+    try { const r = await env.AI.run(VISION, { messages, max_tokens: 900, temperature: 0.2, ...opts }); raw = JSON.stringify(r).slice(0, 600); out = pickJson(r); }
     catch (e) { lastErr = String(e.message || e); }
     if (out && Array.isArray(out.items) && out.items.length) break;
   }
   if (!out || !Array.isArray(out.items) || !out.items.length) {
     if (/neuron|quota|limit|429/i.test(lastErr)) return json({ error: 'limit' }, 429);
-    return json({ error: 'unreadable', detail: lastErr.slice(0, 200) }, 502);
+    return json({ error: 'unreadable', detail: lastErr.slice(0, 200), raw }, 502);
   }
   const items = out.items.slice(0, 12).map((it) => ({
     name: String(it.name || 'Restaurant food').slice(0, 60), portion: String(it.portion || '1 serving').slice(0, 40),
