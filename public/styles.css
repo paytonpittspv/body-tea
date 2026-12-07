@@ -422,3 +422,21 @@ a.link { display: inline-block; text-decoration: none; }
   transition: opacity .25s, transform .25s; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 @media (prefers-reduced-motion: reduce) { #toast { transition: opacity .2s; transform: translate(-50%, 0); } }
+
+/* eating out: plate + menu photos */
+.bicon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; vertical-align: -3px; margin-right: 6px; }
+.snaprow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.snapwrap { position: relative; }
+.snapslot { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; aspect-ratio: 1 / 1; border: 1.5px dashed var(--pink); border-radius: 16px; background: var(--card); overflow: hidden; text-align: center; padding: 10px; cursor: pointer; }
+.snapslot input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.snapslot .bicon { width: 34px; height: 34px; margin: 0 0 4px; color: var(--pink); stroke-width: 1.6; }
+.snapslot b { font-size: 15px; }
+.snapslot i { font-style: normal; font-size: 12px; color: var(--mute); }
+.snapslot.has { border-style: solid; padding: 0; justify-content: flex-end; }
+.snapslot.has img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.snapslot.has b, .snapslot.has i { position: relative; width: 100%; color: #fff; background: rgba(0,0,0,.55); }
+.snapslot.has b { padding-top: 6px; } .snapslot.has i { padding-bottom: 8px; color: #f3e6ee; }
+.snapclear { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; background-clip: content-box; padding: 5px; z-index: 2; background: rgba(0,0,0,.6); color: #fff; border-radius: 999px; }
+.snaprow + .field { display: block; margin-bottom: 12px; }
+.snapnote { margin-top: 10px; font-size: 13px; }
+.snaphint { margin: 10px 0 12px; }

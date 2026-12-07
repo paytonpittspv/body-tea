@@ -5,6 +5,7 @@
 //   POST /api/test    -> sends one roast right now
 //   POST /api/forget  -> notifications turned off: drop this phone
 //   GET/POST /api/steps?id=... -> the iPhone Shortcut posts today's Health steps; the app reads them back
+//   POST /api/mealphoto -> photo of a restaurant plate (+ optional menu) -> nutrition estimate (Workers AI, free tier)
 //
 // Every 15 minutes the cron trigger checks what should be done by now (based on her shift)
 // and sends one roast if it is not.
@@ -110,10 +111,89 @@ async function steps(req, env) {
   return json({ ok: true, ...rec });
 }
 
+/* ---------- eating out: photo -> nutrition estimate ----------
+   Uses Cloudflare Workers AI (free 10,000 neurons a day, about 100 per estimate).
+   Capped well under the free amount so it can never cost anything. */
+const VISION = '@cf/meta/llama-4-scout-17b-16e-instruct';
+const AI_DAILY_CAP = 40, AI_PHONE_CAP = 25;
+const B64 = /^[A-Za-z0-9+/]+={0,2}$/;
+const MEAL_SCHEMA = {
+  type: 'object',
+  properties: {
+    items: { type: 'array', items: { type: 'object', properties: {
+      name: { type: 'string' }, portion: { type: 'string' },
+      calories: { type: 'number' }, protein_g: { type: 'number' }, carbs_g: { type: 'number' }, fiber_g: { type: 'number' },
+    }, required: ['name', 'portion', 'calories', 'protein_g', 'carbs_g', 'fiber_g'] } },
+    note: { type: 'string' },
+  },
+  required: ['items', 'note'],
+};
+const MEAL_SYSTEM = `You are a nutrition estimator inside a food-logging app. You look at photos of restaurant meals and estimate what was eaten.
+Rules:
+- List each distinct food on the plate as its own item (for example the steak, the fries, the side salad, the drink if one is clearly hers).
+- Use realistic restaurant portions, which are bigger than home portions, and count cooking oil, butter, dressings and sauces.
+- Give calories and grams of protein, carbs and fiber for the whole portion shown.
+- If a menu photo is included, find the dish on it that matches the plate (and her note) and use its name and any calories printed on the menu.
+- If something is unclear, give your best typical-restaurant estimate. Never refuse and never return an empty list if there is food in the photo.
+- note: one short sentence saying what you matched or assumed.
+Reply with JSON only, shaped like {"items":[{"name":"","portion":"","calories":0,"protein_g":0,"carbs_g":0,"fiber_g":0}],"note":""}.`;
+
+function pickJson(r) {
+  let v = r && (r.response ?? r.result ?? r);
+  if (v && typeof v === 'object' && Array.isArray(v.items)) return v;
+  if (v && typeof v === 'object' && v.choices) v = v.choices[0]?.message?.content;
+  if (typeof v !== 'string') return null;
+  const a = v.indexOf('{'), b = v.lastIndexOf('}');
+  if (a < 0 || b <= a) return null;
+  try { return JSON.parse(v.slice(a, b + 1)); } catch (e) { return null; }
+}
+const num = (x) => { const n = parseFloat(String(x ?? '').replace(/[^0-9.]/g, '')); return Number.isFinite(n) ? Math.max(0, Math.min(5000, Math.round(n))) : 0; };
+
+async function mealPhoto(req, env) {
+  if (req.method !== 'POST') return json({ error: 'not found' }, 404);
+  if (!env.AI) return json({ error: 'not_configured' }, 503);
+  let body;
+  try { body = await req.json(); } catch (e) { return json({ error: 'bad json' }, 400); }
+  const { id, plate, menu } = body || {};
+  const note = String(body?.note || '').slice(0, 200).replace(/[\r\n"]+/g, ' ').trim();
+  if (!STEP_ID.test(id || '')) return json({ error: 'bad id' }, 400);
+  for (const img of [plate, menu]) {
+    if (img == null && img !== plate) continue;
+    if (typeof img !== 'string' || img.length > 3_000_000 || !B64.test(img)) return json({ error: 'bad image' }, 400);
+  }
+  const day = new Date().toISOString().slice(0, 10);
+  const kAll = `ai:all:${day}`, kMe = `ai:${id}:${day}`;
+  const [nAll, nMe] = (await Promise.all([env.BT.get(kAll), env.BT.get(kMe)])).map((x) => +x || 0);
+  if (nAll >= AI_DAILY_CAP || nMe >= AI_PHONE_CAP) return json({ error: 'limit' }, 429);
+  await Promise.all([env.BT.put(kAll, String(nAll + 1), { expirationTtl: 172800 }), env.BT.put(kMe, String(nMe + 1), { expirationTtl: 172800 })]);
+
+  const content = [{ type: 'text', text: `Photo 1 is the plate she ate.${menu ? ' Photo 2 is the restaurant menu.' : ''}${note ? ` Her note: ${note}.` : ''} Estimate the nutrition.` },
+    { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + plate } }];
+  if (menu) content.push({ type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + menu } });
+  const messages = [{ role: 'system', content: MEAL_SYSTEM }, { role: 'user', content }];
+  let out = null, lastErr = '';
+  for (const opts of [{ response_format: { type: 'json_schema', json_schema: MEAL_SCHEMA } }, {}]) {
+    try { out = pickJson(await env.AI.run(VISION, { messages, max_tokens: 900, temperature: 0.2, ...opts })); }
+    catch (e) { lastErr = String(e.message || e); }
+    if (out && Array.isArray(out.items) && out.items.length) break;
+  }
+  if (!out || !Array.isArray(out.items) || !out.items.length) {
+    if (/neuron|quota|limit|429/i.test(lastErr)) return json({ error: 'limit' }, 429);
+    return json({ error: 'unreadable', detail: lastErr.slice(0, 200) }, 502);
+  }
+  const items = out.items.slice(0, 12).map((it) => ({
+    name: String(it.name || 'Restaurant food').slice(0, 60), portion: String(it.portion || '1 serving').slice(0, 40),
+    kcal: num(it.calories), p: num(it.protein_g), c: num(it.carbs_g), f: num(it.fiber_g),
+  })).filter((it) => it.kcal > 0 || it.p > 0 || it.c > 0);
+  if (!items.length) return json({ error: 'unreadable' }, 502);
+  return json({ items, note: String(out.note || '').slice(0, 200) });
+}
+
 async function api(req, env) {
   const route = new URL(req.url).pathname.replace(/^\/api\//, '');
   if (route === 'config') return json({ publicKey: env.VAPID_PUBLIC_KEY || null });
   if (route === 'steps') return steps(req, env);
+  if (route === 'mealphoto') return mealPhoto(req, env);
   if (req.method !== 'POST') return json({ error: 'not found' }, 404);
 
   let body;

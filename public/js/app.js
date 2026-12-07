@@ -332,6 +332,64 @@ async function gotCode(code) {
   }
 }
 
+/* ---------- eating out: snap the plate (and the menu) ---------- */
+const CAM_ICON = '<svg class="bicon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg>';
+function sheetSnap() {
+  const s = ui.snap;
+  const chips = `<div class="chips">${MEALS.map((m) => `<button class="chip ${s.meal === m ? 'on' : ''}" data-act="snapmeal" data-m="${m}">${m}</button>`).join('')}</div>`;
+  const head = (t) => `<div class="sheethead"><button class="nav" data-act="snapback" aria-label="Back">‹</button><div class="title lg">${t}</div><button class="x big" data-act="close" aria-label="Close">×</button></div>`;
+  if (s.res) {
+    const items = s.res.items;
+    const sum = (k) => items.reduce((a, x) => a + x[k], 0);
+    const metric = (v, unit, label) => `<div class="metric"><div class="num">${r0(v)}<small>${unit}</small></div><div class="lbl">${label}</div></div>`;
+    const rows = items.map((f, i) => `<div class="mrowf"><div class="fname"><b>${esc(f.name)}</b><i>${esc(f.portion)} · ${r0(f.kcal)} cal · ${r0(f.p)}g protein</i></div>
+      <button class="x" data-act="snapdrop" data-i="${i}" aria-label="Leave out ${esc(f.name)}">×</button></div>`).join('');
+    return `<div class="sheet">${head('Your plate')}
+      <div class="scroll">
+        <div class="card"><div class="metrics">${metric(sum('kcal'), '', 'Calories')}${metric(sum('p'), 'g', 'Protein')}${metric(sum('c'), 'g', 'Carbs')}${metric(sum('f'), 'g', 'Fiber')}</div>
+          ${s.res.note ? `<div class="lbl snapnote">${esc(s.res.note)}</div>` : ''}</div>
+        <div class="list">${rows || `<div class="empty">Nothing left. Start over or add it by hand.</div>`}</div>
+        <div class="lbl snaphint">It's an estimate. Tap any food in the meal later to fix the numbers.</div>
+        ${chips}
+      </div>
+      <div class="pin"><div class="pinrow"><button class="btn ghost" data-act="snapredo">Start over</button><button class="btn" data-act="snapadd" ${items.length ? '' : 'disabled'}>Add to ${s.meal}</button></div></div></div>`;
+  }
+  const slot = (k, title, sub) => `<div class="snapwrap"><label class="snapslot ${s[k] ? 'has' : ''}"><input type="file" accept="image/*" data-snap="${k}">
+      ${s[k] ? `<img src="${s[k]}" alt="${title} photo">` : CAM_ICON}<b>${title}</b><i>${s[k] ? 'Tap to retake' : sub}</i></label>
+      ${s[k] ? `<button class="x snapclear" data-act="snapclear" data-k="${k}" aria-label="Remove ${title.toLowerCase()} photo">×</button>` : ''}</div>`;
+  return `<div class="sheet">${head('Eating out')}
+    <div class="scroll">
+      <div class="snaprow">${slot('plate', 'Your plate', 'Take a picture')}${slot('menu', 'The menu', 'Optional · more accurate')}</div>
+      <label class="field"><span>What did you order? (optional)</span><input id="snapnote" type="text" autocomplete="off" placeholder="Like: Olive Garden chicken alfredo" value="${esc(s.note)}"></label>
+      ${chips}
+      ${s.err ? `<div class="nag soft">${esc(s.err)}</div>` : ''}
+    </div>
+    <div class="pin"><button class="btn" data-act="snapgo" ${!s.plate || s.busy ? 'disabled' : ''}>${s.busy ? esc(sass('Reading your plate, princess…', 'Reading your plate…')) : s.plate ? 'Estimate it' : 'Add a plate photo first'}</button></div></div>`;
+}
+// shrink before sending: small enough to upload fast, sharp enough to read a menu
+async function shrinkPhoto(file, max) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.82);
+}
+async function snapEstimate() {
+  const s = ui.snap; s.busy = true; s.err = ''; render();
+  const b64 = (u) => (u ? u.slice(u.indexOf(',') + 1) : null);
+  try {
+    const r = await fetch('/api/mealphoto', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ id: S.stepsId, note: s.note, plate: b64(s.plate), menu: b64(s.menu) }) });
+    const o = await r.json().catch(() => ({}));
+    if (ui.snap !== s) return;
+    if (r.ok && o.items && o.items.length) s.res = { items: o.items, note: o.note || '' };
+    else s.err = o.error === 'limit' ? sass("That's a lot of photos today, baby girl. Add the rest by hand.", 'Photo estimates are used up for today. Add the rest by hand.')
+      : o.error === 'not_configured' ? 'Photo estimates are not switched on yet.'
+      : sass("Couldn't make out that plate, queen. Try a closer, brighter photo, or add it by hand.", "Couldn't read that photo. Try a closer, brighter one, or add it by hand.");
+  } catch (e) { if (ui.snap === s) s.err = 'No connection. Try again when you have signal.'; }
+  s.busy = false; if (ui.snap === s) render();
+}
+
 function sheetMeal() {
   const m = ui.mealEdit, l = L(todayStr());
   const items = l.foods.map((f, i) => ({ f, i })).filter((x) => x.f.meal === m);
@@ -706,7 +764,7 @@ function sheetAdd() {
     <div class="searchbar"><input id="q" type="search" placeholder="Search food or barcode number" autocomplete="off" value="${esc(a.q)}">
       <button class="scanbtn" data-act="openscan" aria-label="Scan a barcode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M16 8v8"/></svg><span>Scan</span></button></div>
     <div class="scroll" id="results"></div>
-    <div class="pin"><button class="btn ghost" data-act="custom">+ Custom food</button></div></div>`;
+    <div class="pin"><div class="pinrow"><button class="btn ghost" data-act="opensnap">${CAM_ICON}Eating out</button><button class="btn ghost" data-act="custom">+ Custom food</button></div></div></div>`;
 }
 
 function renderResults() {
@@ -795,7 +853,7 @@ function render() {
   const sh = $('#sheet');
   if (ui.sheet !== 'scan' && scanStop) { scanStop(); scanStop = null; }
   const keepCamera = ui.sheet === 'scan' && $('#scanvideo');
-  if (!keepCamera) sh.innerHTML = ui.sheet === 'settings' ? sheetSettings() : ui.sheet === 'add' ? sheetAdd() : ui.sheet === 'review' ? sheetReview() : ui.sheet === 'exercise' ? sheetExercise() : ui.sheet === 'swap' ? sheetSwap() : ui.sheet === 'about' ? sheetAbout() : ui.sheet === 'meal' ? sheetMeal() : ui.sheet === 'scan' ? sheetScan() : '';
+  if (!keepCamera) sh.innerHTML = ui.sheet === 'settings' ? sheetSettings() : ui.sheet === 'add' ? sheetAdd() : ui.sheet === 'review' ? sheetReview() : ui.sheet === 'exercise' ? sheetExercise() : ui.sheet === 'swap' ? sheetSwap() : ui.sheet === 'about' ? sheetAbout() : ui.sheet === 'meal' ? sheetMeal() : ui.sheet === 'scan' ? sheetScan() : ui.sheet === 'snap' ? sheetSnap() : '';
   sh.hidden = !ui.sheet;
   if (ui.sheet === 'scan' && !keepCamera) beginScan();
   if (ui.sheet === 'add' && !ui.add.sel && !ui.add.custom) renderResults();
@@ -835,7 +893,7 @@ const acts = {
     }
     closeSheet();
   },
-  _close: () => { ui.secFrom = null; ui.sheet = null; ui.exi = null; ui.add = null; ui.review = null; ui.sec = null; ui.fold = null; ui.note = null; ui.armed = null; },
+  _close: () => { ui.snap = null; ui.secFrom = null; ui.sheet = null; ui.exi = null; ui.add = null; ui.review = null; ui.sec = null; ui.fold = null; ui.note = null; ui.armed = null; },
   addwater: () => { L(todayStr()).water++; save(); },
   undowater: () => { const l = L(todayStr()); if (l.water > 0) l.water--; save(); },
   ex: (e) => { const d = todayStr(), l = L(d), k = `${planOf(d)}:${e.dataset.i}`; l.ex[k] = !l.ex[k]; save(); },
@@ -878,6 +936,21 @@ const acts = {
   removeedit: () => { const a = ui.add; L(todayStr()).foods.splice(a.editIdx, 1); save(); ui.add = null; ui.sheet = a.back === 'meal' ? 'meal' : null; },
   custom: () => { ui.add.custom = true; ui.add.barcode = null; },
   openscan: () => { ui.sheet = 'scan'; },
+  opensnap: () => { ui.snap = { meal: ui.add ? ui.add.meal : defaultMeal(), note: '', plate: null, menu: null, busy: false, res: null, err: '' }; ui.sheet = 'snap'; },
+  snapback: () => { if (ui.snap && ui.snap.res) { ui.snap.res = null; return; } ui.snap = null; ui.sheet = 'add'; },
+  snapmeal: (e) => { ui.snap.meal = e.dataset.m; },
+  snapclear: (e) => { ui.snap[e.dataset.k] = null; },
+  snapgo: () => { if (ui.snap.plate && !ui.snap.busy) snapEstimate(); return false; },
+  snapdrop: (e) => { ui.snap.res.items.splice(+e.dataset.i, 1); },
+  snapredo: () => { Object.assign(ui.snap, { plate: null, menu: null, res: null, err: '', note: '' }); },
+  snapadd: () => {
+    const s = ui.snap, foods = L(todayStr()).foods, at = nowMinutes();
+    for (const it of s.res.items) foods.push({ name: it.name, serving: it.portion, kcal: it.kcal, p: it.p, c: it.c, f: it.f, qty: 1, meal: s.meal, at, photo: true });
+    const back = ui.add && ui.add.back === 'meal', meal = s.meal;
+    ui.snap = null; ui.add = null; ui.tab = 'food'; save();
+    if (back) { ui.mealEdit = meal; ui.sheet = 'meal'; } else ui.sheet = null;
+    setTimeout(() => toast(sass('Logged. Date night still counts, queen.', `Logged to ${meal}.`)), 50);
+  },
   scanback: () => { ui.sheet = 'add'; },
   scantype: () => { ui.sheet = 'add'; setTimeout(() => { const q = $('#q'); if (q) { q.value = ''; q.placeholder = 'Type the barcode number'; q.focus(); } }, 50); },
   addback: () => {
@@ -995,6 +1068,12 @@ document.addEventListener('change', async (ev) => {
   const t = ev.target;
   if (t.dataset.goal) { S.settings.goals[t.dataset.goal] = Math.max(0, +t.value || 0); save(); }
   if (t.id === 'shot' && t.files[0]) readShot(t.files[0]);
+  if (t.dataset.snap && t.files[0] && ui.snap) {
+    const s = ui.snap, k = t.dataset.snap;
+    try { s[k] = await shrinkPhoto(t.files[0], k === 'menu' ? 1600 : 1152); s.err = ''; }
+    catch (err) { s.err = "Couldn't open that photo. Try another one."; }
+    if (ui.snap === s) render();
+  }
   if (t.id === 'restorefile' && t.files[0]) {
     try {
       const o = JSON.parse(await t.files[0].text());
@@ -1006,6 +1085,7 @@ document.addEventListener('change', async (ev) => {
   }
 });
 document.addEventListener('input', (ev) => {
+  if (ev.target.id === 'snapnote' && ui.snap) { ui.snap.note = ev.target.value; return; }
   if (ev.target.id === 'q') { ui.add.q = ev.target.value; onlineSearch(); renderResults(); }
 });
 

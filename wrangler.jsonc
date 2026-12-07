@@ -13,6 +13,7 @@
     // Create a KV namespace called body-tea in the Cloudflare dashboard and put its ID here.
     { "binding": "BT", "id": "4e924b0faaa34523a3d706bed19f6908" }
   ],
+  "ai": { "binding": "AI" },
   "vars": {
     "VAPID_PUBLIC_KEY": "BOFH0Jq_ejyBM6O190Fm2bzrg1w4jWyeeDknM2tmLaWtnWXuoNUQNRXIAE-G8nMFawltlykZx5hB4ryMp8Y0JmA",
     "VAPID_SUBJECT": "mailto:paytonpitts.apps@gmail.com"
