@@ -33,7 +33,7 @@ function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ }
   queueSync();
 }
-const ui = { tab: 'today', sheet: null, cal: todayStr().slice(0, 7), add: null, review: null, msg: '', sec: null, fold: null, note: null, armed: null, pushMsg: '', swapArmed: null, wsess: false, about: false, exi: null, exw: 0, swapPick: null, pr: null };
+const ui = { tab: 'today', sheet: null, cal: todayStr().slice(0, 7), add: null, review: null, msg: '', sec: null, fold: null, note: null, armed: null, pushMsg: '', swapArmed: null, mealEdit: null, wsess: false, about: false, exi: null, exw: 0, swapPick: null, pr: null };
 
 const L = (d) => (S.log[d] ||= { water: 0, ex: {}, steps: 0, walkDone: false, foods: [], swap: null });
 const shiftOf = (d) => S.shifts[d] || 'off';
@@ -94,10 +94,11 @@ function viewToday() {
     : l.water ? `<span class="pill going">${left} to go</span>` : u.water ? u.pill : '';
   // one small bottle per bottle she has had (tap one to take it back), then a small + to add the next one
   const MAXB = 6, shown = Math.min(l.water, MAXB);
-  const bottleSvg = '<svg viewBox="0 0 20 34" aria-hidden="true"><path d="M7 1h6v4l2 3v22a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V8l2-3z"/></svg>';
+  // sport bottle: carry loop and flip lid on top, tall tumbler body
+  const bottleSvg = '<svg viewBox="0 0 22 40" aria-hidden="true"><path class="loop" d="M7.5 7V4.5a3.5 3.5 0 0 1 7 0V7" fill="none" stroke-width="2"/><rect x="5" y="6.5" width="12" height="5" rx="1.6"/><path d="M4.5 13h13l.9 3v20.5a3 3 0 0 1-3 3H6.6a3 3 0 0 1-3-3V16z"/><rect class="band" x="3.6" y="20" width="14.8" height="1.6"/></svg>';
   const rm = `data-act="undowater" aria-label="Remove one ${st.bottleOz} oz bottle"`;
   const cups = Array.from({ length: shown }, () => `<button class="cup" ${rm}>${bottleSvg}</button>`).join('') + (l.water > MAXB ? `<button class="cupmore" ${rm}>+${l.water - MAXB}</button>` : '');
-  const plus = `<div class="cups">${cups}<button class="plus" data-act="addwater" aria-label="Add a ${st.bottleOz} oz bottle"><span>+</span></button>${l.water ? '' : `<span class="cuphint">${st.bottleOz} oz a tap</span>`}</div>`;
+  const plus = `<div class="cups">${cups}<button class="plus minus" data-act="undowater" aria-label="Remove a ${st.bottleOz} oz bottle" ${l.water ? '' : 'disabled'}><span>−</span></button><button class="plus" data-act="addwater" aria-label="Add a ${st.bottleOz} oz bottle"><span>+</span></button>${l.water ? '' : `<span class="cuphint">${st.bottleOz} oz a tap</span>`}</div>`;
   const metric = (v, unit, label, goal) =>
     `<div class="metric"><div class="num">${r0(v)}<small>${unit}</small></div><div class="lbl">${label}</div>${goal ? `<div class="lbl goal">of ${r0(goal)}</div>` : ''}<div class="bar"><span style="width:${goal ? Math.min(100, (v / goal) * 100) : 0}%"></span></div></div>`;
   const fGood = foodGood(d), allGood = done && fGood && l.water >= st.bottles;
@@ -119,6 +120,7 @@ function viewToday() {
       <div class="row"><div class="eyebrow">Food · ${l.foods.length} logged</div>${fGood ? foodPill() : u.food ? u.pill : ''}</div>
       <div class="metrics">${metric(t.kcal, '', 'Calories', g.kcal)}${metric(t.p, 'g', 'Protein', g.p)}${metric(t.c, 'g', 'Carbs', g.c)}${metric(t.f, 'g', 'Fiber', g.f)}</div>
     </button>
+    ${creditLine()}
   </div>`;
 }
 
@@ -213,8 +215,9 @@ function viewWorkDash() {
 function viewSession() {
   const d = todayStr(), p = planOf(d), w = WORKOUTS[p], l = L(d), st = S.settings;
   const hist = liftHistory();
-  const head = `<div class="row head"><button class="back inline" data-act="wback">‹ Workout</button><button class="link sm" data-act="sheet" data-sheet="about">About this workout</button></div>
-    <div class="title lg">${esc(w.name)}</div>`;
+  const head = `<div class="row shead"><button class="iconb" data-act="wback" aria-label="Back to the workout dashboard">‹</button>
+    <div class="stitle"><div class="eyebrow">Today's workout${l.swap && l.swap !== basePlan(d) ? ' · switched' : ''}</div><div class="title lg">${esc(w.name)}</div></div>
+    <button class="link sm" data-act="sheet" data-sheet="about">About</button></div>`;
   const pr = ui.pr ? `<div class="nag pr pinpr">New PR: ${esc(ui.pr.name)} ${+ui.pr.lb.toFixed(1)} lb, up ${+(ui.pr.lb - ui.pr.prev).toFixed(1)} lb.${sass(' Okay, who is she?!', '')}</div>` : '';
   if (p === 'walk') {
     return `<div class="scroll">${head}
@@ -264,12 +267,31 @@ function sheetExercise() {
     <div class="pin"><button class="btn" data-act="exsave" id="exsave">${weighted ? `Save ${fmtLb(ui.exw)} · mark done` : 'Mark done'}</button></div></div>`;
 }
 
+function sheetMeal() {
+  const m = ui.mealEdit, l = L(todayStr());
+  const items = l.foods.map((f, i) => ({ f, i })).filter((x) => x.f.meal === m);
+  const sum = (k) => items.reduce((a, x) => a + x.f[k] * x.f.qty, 0);
+  const metric = (v, unit, label) => `<div class="metric"><div class="num">${r0(v)}<small>${unit}</small></div><div class="lbl">${label}</div></div>`;
+  const rows = items.map(({ f, i }) => `<div class="mrowf">
+      <button class="fname" data-act="editfood" data-i="${i}"><b>${esc(f.name)}</b><i>${esc(f.serving)} · ${r0(f.kcal * f.qty)} cal · ${r0(f.p * f.qty)}g protein</i></button>
+      <div class="ministep"><button data-act="mqty" data-i="${i}" data-n="-0.5" aria-label="Less ${esc(f.name)}">−</button><b>${f.qty}</b><button data-act="mqty" data-i="${i}" data-n="0.5" aria-label="More ${esc(f.name)}">+</button></div>
+      <button class="x" data-act="delfood" data-i="${i}" aria-label="Remove ${esc(f.name)}">×</button></div>`).join('');
+  return `<div class="sheet"><div class="sheethead"><div class="title lg">${m}</div><button class="x big" data-act="close" aria-label="Close">×</button></div>
+    <div class="scroll">
+      <div class="card"><div class="metrics">${metric(sum('kcal'), '', 'Calories')}${metric(sum('p'), 'g', 'Protein')}${metric(sum('c'), 'g', 'Carbs')}${metric(sum('f'), 'g', 'Fiber')}</div></div>
+      <div class="meal">${rows || `<div class="empty">${sass(`No ${m.toLowerCase()}? The booty noticed.`, 'Nothing logged yet.')}</div>`}</div>
+      ${items.length ? '<div class="hint">Tap a food to change it or move it to another meal.</div>' : ''}
+    </div>
+    <div class="pin"><button class="btn" data-act="openadd" data-m="${m}">+ Add to ${m}</button></div></div>`;
+}
+
 function sheetAbout() {
   const w = WORKOUTS[planOf(todayStr())];
   return `<div class="sheet"><div class="sheethead"><div class="title lg fit">${esc(w.name)}</div><button class="x big" data-act="close" aria-label="Close">×</button></div>
     <div class="scroll"><div class="card about"><div class="eyebrow">What this workout is</div><p>${esc(w.about)}</p></div>
       <div class="card about"><div class="eyebrow">How to do it</div><ul>${w.tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>
       ${w.ex.length ? `<div class="card about"><div class="eyebrow">Today's ${w.ex.length} exercises</div><ul>${w.ex.map((x) => `<li><b>${esc(x[0])}</b> · ${esc(x[1])}</li>`).join('')}</ul></div>` : ''}
+      ${creditLine()}
     </div></div>`;
 }
 
@@ -285,6 +307,8 @@ function sheetSwap() {
     <div class="pin"><button class="btn" data-act="doswap" id="swapBtn">${swapLabel(pick)}</button></div></div>`;
 }
 const swapAbout = (k) => { const dd = doneThisWeek(k); return `<div class="eyebrow">${esc(WORKOUTS[k].name)}${dd ? ` · done ${DOW[parseD(dd).getDay()]}` : ''}</div><p>${esc(WORKOUTS[k].about)}</p>`; };
+const CREDIT = 'App developed by Payton Pitts';
+const creditLine = () => `<div class="credit">${CREDIT}</div>`;
 const sass = (rude, polite) => (S.settings.roast ? rude : polite);
 // the nice side of roast mode: she gets hyped when she does well
 const pickBy = (list, seed) => list[Math.abs(seed) % list.length];
@@ -322,8 +346,8 @@ function viewFood() {
   const meals = MEALS.map((m) => {
     const items = l.foods.map((f, i) => ({ f, i })).filter((x) => x.f.meal === m);
     const kc = items.reduce((a, x) => a + x.f.kcal * x.f.qty, 0);
-    return `<div class="meal"><div class="mealhead"><b>${m}</b><span>${r0(kc)} cal</span></div>${items.map(({ f, i }) =>
-      `<div class="food"><span class="fname"><b>${esc(f.name)}</b><i>${f.qty} × ${esc(f.serving)} · ${r0(f.p * f.qty)}g protein</i></span><span class="fk">${r0(f.kcal * f.qty)}</span><button class="x" data-act="delfood" data-i="${i}" aria-label="Remove">×</button></div>`).join('') || '<div class="empty">Nothing logged</div>'}</div>`;
+    return `<div class="meal"><button class="mealhead" data-act="openmeal" data-m="${m}"><b>${m}</b><span>${r0(kc)} cal <em>Edit ›</em></span></button>${items.map(({ f, i }) =>
+      `<div class="food"><button class="fname" data-act="editfood" data-i="${i}"><b>${esc(f.name)}</b><i>${f.qty} × ${esc(f.serving)} · ${r0(f.p * f.qty)}g protein</i></button><span class="fk">${r0(f.kcal * f.qty)}</span><button class="x" data-act="delfood" data-i="${i}" aria-label="Remove ${esc(f.name)}">×</button></div>`).join('') || '<div class="empty">Nothing logged</div>'}</div>`;
   }).join('');
   return `<div class="scroll">
     <div class="card"><div class="metrics">${metric(t.kcal, '', 'Calories', g.kcal)}${metric(t.p, 'g', 'Protein', g.p)}${metric(t.c, 'g', 'Carbs', g.c)}${metric(t.f, 'g', 'Fiber', g.f)}</div>
@@ -349,6 +373,7 @@ function viewSchedule() {
     <div class="legend"><span><i class="sw night"></i>Night</span><span><i class="sw dayk"></i>Day</span><span>B back+arms · S shoulders · L legs · P pilates · W walk</span></div>
     <div class="hint">Tap a day to change it: off → day → night.</div>
     ${ui.msg ? `<div class="nag soft">${esc(ui.msg)}</div>` : ''}
+    ${creditLine()}
   </div>
   <div class="pin"><label class="btn">Upload schedule screenshot<input type="file" accept="image/*" id="shot" hidden></label></div>`;
 }
@@ -449,7 +474,7 @@ const STATUS = {
     const last = S.lastBackup ? `backed up ${MONTHS[+S.lastBackup.slice(5, 7) - 1].slice(0, 3)} ${+S.lastBackup.slice(8)}` : 'never backed up';
     return { text: `${n} day${n === 1 ? '' : 's'} logged on this phone · ${last}`, warn: !S.lastBackup && n >= 7 };
   },
-  about() { return { text: `Body Tea ${VERSION} · data stays on this phone`, warn: false }; },
+  about() { return { text: `Body Tea ${VERSION} · developed by Payton Pitts`, warn: false }; },
 };
 
 function fold(id, title, status, body, warn) {
@@ -521,6 +546,7 @@ const SECTIONS = {
   about: { name: 'About', folds: () => [
     fold('update', 'Get the latest version', `Body Tea ${VERSION}`,
       `<p>Reloads the app so the newest changes show up. Nothing logged is lost.</p><button class="btn" data-act="update">Reload app</button>`),
+    fold('dev', 'Developer', 'App developed by Payton Pitts', '<p>Body Tea was designed and built by Payton Pitts.</p>'),
     fold('where', 'Where her data lives', 'On this phone only',
       '<p>The food log, workouts, water and schedule are saved on this phone. The reminder server only knows her shift plan and whether today\'s boxes are checked, so it knows when to nag.</p>'),
   ] },
@@ -559,7 +585,7 @@ function sheetAdd() {
   const a = ui.add;
   if (a.sel) {
     const f = a.sel, q = a.qty;
-    return `<div class="sheet"><div class="sheethead"><button class="nav" data-act="addback" aria-label="Back">‹</button><div class="title lg fit">${esc(f.name)}</div><button class="x big" data-act="close" aria-label="Close">×</button></div>
+    return `<div class="sheet"><div class="sheethead"><button class="nav" data-act="addback" aria-label="Back">‹</button><div class="title lg fit">${a.editIdx != null ? 'Edit · ' : ''}${esc(f.name)}</div><button class="x big" data-act="close" aria-label="Close">×</button></div>
     <div class="scroll">
       <div class="card center"><div class="eyebrow">Servings · ${esc(f.serving)}</div>
         <div class="stepper"><button data-act="qty" data-n="-0.5" aria-label="Less">−</button><div class="big xl">${q}</div><button data-act="qty" data-n="0.5" aria-label="More">+</button></div></div>
@@ -569,7 +595,9 @@ function sheetAdd() {
         <div class="metric"><div class="num">${r0(f.c * q)}<small>g</small></div><div class="lbl">Carbs</div></div>
         <div class="metric"><div class="num">${r0(f.f * q)}<small>g</small></div><div class="lbl">Fiber</div></div></div></div>
       <div class="chips">${MEALS.map((m) => `<button class="chip ${a.meal === m ? 'on' : ''}" data-act="meal" data-m="${m}">${m}</button>`).join('')}</div>
-    </div><div class="pin"><button class="btn" data-act="addfood">Add to ${a.meal}</button></div></div>`;
+    </div><div class="pin">${a.editIdx != null
+      ? `<div class="pinrow"><button class="btn ghost danger-ghost" data-act="removeedit">Remove</button><button class="btn" data-act="addfood">Save changes</button></div>`
+      : `<button class="btn" data-act="addfood">Add to ${a.meal}</button>`}</div></div>`;
   }
   if (a.custom) {
     const fld = (k, label, mode = 'decimal') => `<label class="field"><span>${label}</span><input data-c="${k}" inputmode="${mode}" placeholder="${mode === 'text' ? '' : '0'}"></label>`;
@@ -668,7 +696,7 @@ function render() {
   $('#main').innerHTML = views[ui.tab]();
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.dataset.tab === ui.tab));
   const sh = $('#sheet');
-  sh.innerHTML = ui.sheet === 'settings' ? sheetSettings() : ui.sheet === 'add' ? sheetAdd() : ui.sheet === 'review' ? sheetReview() : ui.sheet === 'exercise' ? sheetExercise() : ui.sheet === 'swap' ? sheetSwap() : ui.sheet === 'about' ? sheetAbout() : '';
+  sh.innerHTML = ui.sheet === 'settings' ? sheetSettings() : ui.sheet === 'add' ? sheetAdd() : ui.sheet === 'review' ? sheetReview() : ui.sheet === 'exercise' ? sheetExercise() : ui.sheet === 'swap' ? sheetSwap() : ui.sheet === 'about' ? sheetAbout() : ui.sheet === 'meal' ? sheetMeal() : '';
   sh.hidden = !ui.sheet;
   if (ui.sheet === 'add' && !ui.add.sel && !ui.add.custom) renderResults();
   document.querySelectorAll('.wheel[data-wheel]').forEach((wh) => {
@@ -728,17 +756,30 @@ const acts = {
   },
   walkdone: () => { const l = L(todayStr()); l.walkDone = !l.walkDone; save(); },
   delfood: (e) => { L(todayStr()).foods.splice(+e.dataset.i, 1); save(); },
-  openadd: () => { ui.sheet = 'add'; ui.add = { meal: defaultMeal(), q: '', online: null, sel: null, qty: 1, custom: false }; },
+  openadd: (e) => { ui.sheet = 'add'; ui.add = { meal: (e && e.dataset.m) || defaultMeal(), q: '', online: null, sel: null, qty: 1, custom: false, editIdx: null, back: e && e.dataset.m ? 'meal' : null }; },
+  openmeal: (e) => { ui.mealEdit = e.dataset.m; ui.sheet = 'meal'; },
+  mqty: (e) => { const f = L(todayStr()).foods[+e.dataset.i]; f.qty = Math.max(0.5, Math.min(20, f.qty + +e.dataset.n)); save(); },
+  editfood: (e) => {
+    const i = +e.dataset.i, f = L(todayStr()).foods[i], { qty, meal, ...food } = f;
+    ui.add = { meal, q: '', online: null, sel: food, qty, custom: false, editIdx: i, back: ui.sheet === 'meal' ? 'meal' : null };
+    ui.sheet = 'add';
+  },
+  removeedit: () => { const a = ui.add; L(todayStr()).foods.splice(a.editIdx, 1); save(); ui.add = null; ui.sheet = a.back === 'meal' ? 'meal' : null; },
   custom: () => { ui.add.custom = true; },
-  addback: () => { ui.add.sel = null; ui.add.custom = false; },
+  addback: () => {
+    const a = ui.add;
+    if (a.editIdx != null || (a.back === 'meal' && !a.sel && !a.custom)) { ui.add = null; ui.sheet = a.back === 'meal' ? 'meal' : null; return; }
+    a.sel = null; a.custom = false;
+  },
   pick: (e) => { const a = ui.add, src = { mine: a.mine, local: FOODS, online: a.online }[e.dataset.src]; a.sel = { ...src[+e.dataset.i] }; delete a.sel._i; a.qty = 1; },
   qty: (e) => { ui.add.qty = Math.max(0.5, Math.min(20, ui.add.qty + +e.dataset.n)); },
   meal: (e) => { ui.add.meal = e.dataset.m; },
   addfood: () => {
-    const a = ui.add, f = a.sel;
-    L(todayStr()).foods.push({ ...f, qty: a.qty, meal: a.meal });
-    S.recents = [f, ...S.recents.filter((r) => r.name !== f.name)].slice(0, 12);
-    ui.sheet = null; ui.add = null; ui.tab = 'food'; save();
+    const a = ui.add, f = a.sel, foods = L(todayStr()).foods;
+    if (a.editIdx != null) foods[a.editIdx] = { ...f, qty: a.qty, meal: a.meal };
+    else { foods.push({ ...f, qty: a.qty, meal: a.meal }); S.recents = [f, ...S.recents.filter((r) => r.name !== f.name)].slice(0, 12); }
+    if (a.back === 'meal' && a.editIdx == null) ui.mealEdit = a.meal; // adding: show the meal it went into; editing: stay on the meal she was editing
+    ui.sheet = a.back === 'meal' ? 'meal' : null; ui.add = null; ui.tab = 'food'; save();
   },
   savecustom: () => {
     const v = (k) => ($(`[data-c="${k}"]`).value || '').trim();

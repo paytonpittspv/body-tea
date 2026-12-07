@@ -298,3 +298,44 @@ a.link { display: inline-block; text-decoration: none; }
 /* hype: green, the opposite of the roasts */
 .nag.hype { background: var(--green); color: #000; }
 .card.good .pill.good { flex: none; }
+
+.sesst { margin-top: 0; }
+
+.shead { gap: 6px; justify-content: flex-start; padding: 2px 0; }
+.iconb { flex: none; width: 36px; min-height: 44px; margin-left: -6px; font-size: 32px; line-height: 1; color: var(--pinkstrong, var(--pink)); display: grid; place-items: center; }
+.stitle { flex: 1; min-width: 0; }
+.stitle .title { margin-top: 0; overflow-wrap: anywhere; }
+.shead .link.sm { flex: none; }
+
+/* water: − and + side by side, sport bottles */
+.cup { width: 26px; }
+.cup svg { width: 22px; height: 40px; stroke: var(--pinkstrong, var(--pink)); }
+.cup svg .band { fill: var(--card); opacity: .55; }
+.card.going .cup svg { stroke: var(--blue); }
+.card.good .cup svg { stroke: var(--green); }
+.plus.minus { margin-left: 2px; }
+.plus.minus + .plus { margin-left: -4px; }
+.plus:disabled { opacity: .3; }
+/* credit */
+.credit { margin-top: auto; padding-top: 8px; text-align: center; font-size: 11px; letter-spacing: .3px; color: var(--mute); opacity: .8; }
+.slist .credit { margin-top: 10px; padding-bottom: 6px; }
+
+/* meals: tap to edit */
+.mealhead { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 44px; margin: -6px 0 -4px; }
+.mealhead span { display: flex; align-items: center; gap: 8px; }
+.mealhead em { font-style: normal; color: var(--pinkstrong, var(--pink)); font-size: 13px; font-weight: 700; }
+.mealhead:active, .food .fname:active, .mrowf .fname:active { opacity: .6; }
+.food .fname, .mrowf .fname { text-align: left; min-height: 44px; justify-content: center; }
+.mrowf { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid var(--line); }
+.mrowf:first-child { border-top: 0; }
+.ministep { flex: none; display: flex; align-items: center; gap: 2px; }
+.ministep button { width: 36px; height: 44px; font-size: 22px; font-weight: 600; color: var(--pinkstrong, var(--pink)); display: grid; place-items: center; }
+.ministep b { min-width: 30px; text-align: center; font-size: 16px; font-variant-numeric: tabular-nums; }
+.pinrow { display: flex; gap: 10px; }
+.pinrow .btn { flex: 1; }
+.btn.danger-ghost { color: var(--danger); border-color: var(--danger); flex: 0 0 34%; }
+
+.x { width: 44px; height: 44px; }
+.food .x { flex: none; }
+.food .fname { flex: 1; min-width: 0; }
+.chip { min-height: 44px; }
