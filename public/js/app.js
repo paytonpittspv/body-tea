@@ -99,7 +99,7 @@ function viewToday() {
     : l.water > 4 ? `<span class="pill superb">${sass('Alright now... pipe down', "That's plenty for today")}</span>`
     : bonus ? `<span class="pill superb">${sass(pickBy(['Mermaid mode unlocked ✓', 'Glowing from the inside ✓', 'Hydration hall of fame ✓', 'Skin is skinning ✓', 'Built different ✓'], daySeed()), 'Bonus bottle ✓')}</span>`
     : !left ? `<span class="pill good">${sass('Hydrated queen ✓', 'Goal hit ✓')}</span>`
-    : l.water ? `<span class="pill going">${l.water === 1 ? sass('Ayeee way to go, get the ball rolling', `${left} to go`) : `${left} to go`}</span>` : u.water ? u.pill : '';
+    : l.water ? `<span class="pill going">${l.water === 1 ? sass('Ayeee way to get the ball rolling', `${left} to go`) : `${left} to go`}</span>` : u.water ? u.pill : '';
   // one small bottle per bottle she has had (tap one to take it back), then a small + to add the next one
   const MAXB = 6, shown = Math.min(l.water, MAXB);
   // sport bottle: carry loop and flip lid on top, tall tumbler body
