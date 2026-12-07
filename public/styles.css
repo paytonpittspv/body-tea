@@ -415,8 +415,17 @@ a.link { display: inline-block; text-decoration: none; }
 .card.over .plus span { border-color: var(--danger); color: var(--danger); }
 .pill.over { background: var(--danger); color: #fff; white-space: nowrap; flex: none; }
 
-.stepsline { margin-top: 0; }
-.stepsline b { color: var(--text); font-weight: 600; }
+/* home: workout + steps side by side */
+.pair { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 10px; }
+.pair .card { display: flex; flex-direction: column; text-align: left; min-width: 0; color: inherit; text-decoration: none; }
+.pair .card .bar { margin-top: auto; }
+.pair .eyebrow { line-height: 1.35; }
+.pair .big { margin-top: 4px; }
+.pair .title { margin-bottom: 8px; overflow-wrap: anywhere; }
+.pillrow { margin: -2px 0 8px; } .pillrow .pill { display: inline-block; white-space: normal; }
+.stepcard .big { font-size: 32px; overflow-wrap: anywhere; }
+.stepcard .lbl { margin-top: 0; } .stepcard .synced { margin: 4px 0 8px; }
+.stepcard.good { border-color: var(--green); } .stepcard.good .bar span { background: var(--green); } .stepcard.good .eyebrow { color: var(--greentext); }
 #toast { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
   background: var(--pink); color: #1a0f15; font-size: 14px; font-weight: 600; padding: 10px 16px; border-radius: 999px; white-space: nowrap; z-index: 60;
   transition: opacity .25s, transform .25s; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
@@ -440,3 +449,4 @@ a.link { display: inline-block; text-decoration: none; }
 .snaprow + .field { display: block; margin-bottom: 12px; }
 .snapnote { margin-top: 10px; font-size: 13px; }
 .snaphint { margin: 10px 0 12px; }
+@media (max-height: 700px) { .pair .big { font-size: 32px; } .stepcard .big { font-size: 28px; } .pair .title { margin-bottom: 6px; } .pillrow { margin-bottom: 6px; } }

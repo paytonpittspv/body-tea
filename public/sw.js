@@ -1,4 +1,4 @@
-const CACHE = 'bodytea-v33';
+const CACHE = 'bodytea-v34';
 const ASSETS = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'js/app.js', 'js/data.js', 'js/nudges.js', 'js/parse-schedule.js', 'js/scan.js', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting())); });

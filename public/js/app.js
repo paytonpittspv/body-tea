@@ -51,7 +51,26 @@ function plans() {
   return (planCache = map);
 }
 const basePlan = (d) => plans()[d] || null;
-const planOf = (d) => (S.log[d] && S.log[d].swap) || basePlan(d) || 'walk';
+// order: what she picked today > the week reshuffled after a switch > the normal rotation
+const planOf = (d) => (S.log[d] && S.log[d].swap) || (S.reflow && S.reflow[d]) || basePlan(d) || 'walk';
+// after a switch, redo the rest of this week (through Saturday) so no workout repeats.
+// The workout she skipped comes first, then the rest of the rotation; walk days stay walk days.
+function reflowWeek(d) {
+  const ws = addDays(d, -parseD(d).getDay()), we = addDays(ws, 6);
+  S.reflow = Object.fromEntries(Object.entries(S.reflow || {}).filter(([k]) => k <= d || k > we));
+  if (!(S.log[d] && S.log[d].swap)) return; // back on the plan: the normal rotation already has no repeats
+  const future = [];
+  for (let x = addDays(d, 1); x <= we; x = addDays(x, 1)) if (basePlan(x) && basePlan(x) !== 'walk') future.push(x);
+  if (!future.length) return;
+  const used = new Set(); // in the order she did them this week
+  for (let x = ws; x <= d; x = addDays(x, 1)) { const k = planOf(x); if (k !== 'walk') { used.delete(k); used.add(k); } }
+  const skipped = basePlan(d);
+  const start = ROTATION.indexOf(ROTATION.includes(skipped) ? skipped : basePlan(future[0]));
+  const order = ROTATION.map((_, i) => ROTATION[(start + i) % ROTATION.length]);
+  // fresh ones first; only if the week has more gym days than workouts, reuse the one done longest ago
+  const queue = [...order.filter((k) => !used.has(k)), ...used];
+  future.forEach((x, i) => { const k = queue[i % queue.length]; if (k !== basePlan(x)) S.reflow[x] = k; });
+}
 const dayInfo = (d) => ({ shift: shiftOf(d), afterNight: shiftOf(addDays(d, -1)) === 'night', plan: planOf(d) });
 
 function exDone(d) { const p = planOf(d), l = L(d); return WORKOUTS[p].ex.filter((_, i) => l.ex[`${p}:${i}`]).length; }
@@ -89,7 +108,8 @@ function viewToday() {
   if (held) { if (nag && (nag.kind === 'gym' || nag.kind === 'walk')) nag = null; u.move = false; }
   const t = totals(d), g = st.goals;
   const done = moveDone(d);
-  const moveBig = p === 'walk' ? `${l.steps.toLocaleString()}<small> / ${st.stepGoal.toLocaleString()} steps</small>` : `${exDone(d)}<small> / ${w.ex.length} exercises</small>`;
+  // steps live in their own card now, so a walk day shows how far along the walk is instead of repeating the number
+  const moveBig = p === 'walk' ? `${Math.round(Math.min(1, done ? 1 : l.steps / st.stepGoal) * 100)}<small>% walked</small>` : `${exDone(d)}<small> / ${w.ex.length} exercises</small>`;
   const pct = p === 'walk' ? Math.min(1, done ? 1 : l.steps / st.stepGoal) : exDone(d) / w.ex.length;
   const goalOz = st.bottles * st.bottleOz, oz = l.water * st.bottleOz;
   // yellow when behind, blue once the first bottle is in, green when the goal is hit
@@ -116,13 +136,16 @@ function viewToday() {
     ${d === RESET_DAY && !allGood ? `<div class="nag reset"><b>Big reset day, Anna.</b> Day 1 of the new you starts now, baby girl.</div>`
       : allGood ? `<div class="nag hype">${esc(sass('Hydrated, fed and trained. Who is she?! Oh right, it\'s you, queen.', 'Everything done today. Great job, Anna.'))}</div>`
       : nag ? `<div class="nag">${esc(roastFor(nag.kind, st.roast, dt.getDate() * 7 + nag.at))}</div>` : ''}
+    <div class="pair">
     <button class="card tap ${done ? 'good' : u.move ? 'urgent' : ''}" data-act="tab" data-tab="workout">
-      <div class="row"><div class="eyebrow">${DOW[dt.getDay()]}, ${MONTHS[dt.getMonth()].slice(0, 3)} ${dt.getDate()} · ${shiftLabel(d)}${dayInfo(d).afterNight ? ' · off nights' : ''}</div>${done ? workoutPill(p) : u.move ? u.pill : ''}</div>
-      <div class="row"><div class="big">${moveBig}</div></div>${held && !done ? '<div class="lbl">Gym opens up after 3 today</div>' : ''}
-      ${stepsLine(p, l)}
+      <div class="eyebrow">${DOW[dt.getDay()].slice(0, 3)}, ${MONTHS[dt.getMonth()].slice(0, 3)} ${dt.getDate()} · ${shiftLabel(d)}${dayInfo(d).afterNight ? ' · off nights' : ''}</div>
+      <div class="big">${moveBig}</div>${held && !done ? '<div class="lbl">Gym opens up after 3</div>' : ''}
       <div class="title">${esc(w.name)}</div>
+      ${done ? `<div class="pillrow">${workoutPill(p)}</div>` : u.move ? `<div class="pillrow">${u.pill}</div>` : ''}
       <div class="bar"><span style="width:${pct * 100}%"></span></div>
     </button>
+    ${stepsCard(p, l)}
+    </div>
     <div class="card ${waterState}">
       <div class="row"><div class="eyebrow">Water</div>${waterPill}</div>
       <div class="row"><div class="big">${oz}<small> / ${goalOz} oz</small></div><div class="lbl wnote">${l.water >= 6 ? `${l.water} × ${st.bottleOz} oz · way over` : bonus ? `${l.water} × ${st.bottleOz} oz · bonus` : !left ? `1 more = bonus` : `${l.water} × ${st.bottleOz} oz`}</div></div>
@@ -578,11 +601,19 @@ function savedMonths() {
 }
 const monthName = (ym, short) => { const [y, m] = ym.split('-').map(Number); return `${short ? MONTHS[m - 1].slice(0, 3) : MONTHS[m - 1]} ${y}`; };
 const hmIso = (iso) => { const d = new Date(iso); return hm(d.getHours() * 60 + d.getMinutes()); };
-// steps on the home card every day, with when Health last sent them
-function stepsLine(p, l) {
-  const when = healthToday() ? `updated ${hmIso(S.stepsSync.at)}` : S.stepsSync ? 'not updated yet today' : '';
-  if (p === 'walk') return when ? `<div class="lbl stepsline">${when}</div>` : '';
-  return `<div class="lbl stepsline"><b>${l.steps.toLocaleString()}</b> steps${when ? ` · ${when}` : ''}</div>`;
+// steps get their own small card next to the workout, with when Health last sent them
+function stepsCard(p, l) {
+  const goal = S.settings.stepGoal, hit = l.steps >= goal;
+  const when = healthToday() ? `Updated ${hmIso(S.stepsSync.at)}` : S.stepsSync ? 'Not updated yet' : 'Tap to connect Health';
+  const inner = `<div class="eyebrow">Steps</div>
+      <div class="big">${l.steps.toLocaleString()}</div>
+      <div class="lbl">of ${goal >= 1000 ? `${+(goal / 1000).toFixed(1)}k` : goal}${p === 'walk' ? ' · walk day' : ''}</div>
+      <div class="lbl synced">${when}</div>
+      <div class="bar"><span style="width:${Math.min(100, (l.steps / goal) * 100)}%"></span></div>`;
+  const cls = `card tap stepcard ${hit ? 'good' : ''}`;
+  return S.stepsSync
+    ? `<a class="${cls}" href="shortcuts://run-shortcut?name=Body%20Tea%20Steps" aria-label="${l.steps} steps. Update from Health">${inner}</a>`
+    : `<button class="${cls}" data-act="opensteps">${inner}</button>`;
 }
 function toast(text) {
   let t = document.getElementById('toast');
@@ -905,7 +936,7 @@ const acts = {
     if (k === planOf(d)) { ui.sheet = null; return; }
     // going back to the planned workout needs no roast; dodging it takes two taps
     if (k !== (basePlan(d) || 'walk') && ui.swapArmed !== k) { ui.swapArmed = k; return; }
-    L(d).swap = k === basePlan(d) ? null : k; save();
+    L(d).swap = k === basePlan(d) ? null : k; reflowWeek(d); save(); queueSync();
     ui.swapArmed = null; ui.sheet = null;
   },
   exopen: (e) => {
@@ -1168,3 +1199,4 @@ document.addEventListener('gesturestart', (e) => e.preventDefault());
 render();
 queueSync();
 fetchSteps();
+if (params.get('nosw')) window.__plan = (d) => planOf(d); // tests only
