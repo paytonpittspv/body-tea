@@ -181,13 +181,13 @@ async function mealPhoto(req, env) {
   }
   if (!out || !Array.isArray(out.items) || !out.items.length) {
     if (/neuron|quota|limit|429/i.test(lastErr)) return json({ error: 'limit' }, 429);
-    return json({ error: 'unreadable', detail: lastErr.slice(0, 200), raw }, 502);
+    return json({ error: 'unreadable' }, 502);
   }
   const items = out.items.slice(0, 12).map((it) => ({
     name: String(it.name || 'Restaurant food').slice(0, 60), portion: String(it.portion || '1 serving').slice(0, 40),
     kcal: num(it.calories), p: num(it.protein_g), c: num(it.carbs_g), f: num(it.fiber_g),
   })).filter((it) => it.kcal > 0 || it.p > 0 || it.c > 0);
-  if (!items.length) return json({ error: 'unreadable', raw }, 502);
+  if (!items.length) return json({ error: 'unreadable' }, 502);
   return json({ items, note: String(out.note || '').slice(0, 200) });
 }
 
