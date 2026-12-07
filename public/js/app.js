@@ -357,22 +357,24 @@ async function gotCode(code) {
 
 /* ---------- eating out: snap the plate (and the menu) ---------- */
 const CAM_ICON = '<svg class="bicon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg>';
+const fracQ = (q) => { const w = Math.floor(q), f = { 0: '', 0.25: '¼', 0.5: '½', 0.75: '¾' }[q - w]; return w ? `${w}${f}` : f; };
 function sheetSnap() {
   const s = ui.snap;
   const chips = `<div class="chips">${MEALS.map((m) => `<button class="chip ${s.meal === m ? 'on' : ''}" data-act="snapmeal" data-m="${m}">${m}</button>`).join('')}</div>`;
   const head = (t) => `<div class="sheethead"><button class="nav" data-act="snapback" aria-label="Back">‹</button><div class="title lg">${t}</div><button class="x big" data-act="close" aria-label="Close">×</button></div>`;
   if (s.res) {
     const items = s.res.items;
-    const sum = (k) => items.reduce((a, x) => a + x[k], 0);
+    const sum = (k) => items.reduce((a, x) => a + x[k] * (x.q || 1), 0);
     const metric = (v, unit, label) => `<div class="metric"><div class="num">${r0(v)}<small>${unit}</small></div><div class="lbl">${label}</div></div>`;
-    const rows = items.map((f, i) => `<div class="mrowf"><div class="fname"><b>${esc(f.name)}</b><i>${esc(f.portion)} · ${r0(f.kcal)} cal · ${r0(f.p)}g protein</i></div>
-      <button class="x" data-act="snapdrop" data-i="${i}" aria-label="Leave out ${esc(f.name)}">×</button></div>`).join('');
+    const rows = items.map((f, i) => { const q = f.q || 1; return `<div class="mrowf"><div class="fname"><b>${esc(f.name)}</b><i>${q === 1 ? esc(f.portion) : `${fracQ(q)} × ${esc(f.portion)}`} · ${r0(f.kcal * q)} cal</i></div>
+      <div class="ministep"><button data-act="snapq" data-i="${i}" data-n="-0.25" aria-label="Less ${esc(f.name)}">−</button><b>${fracQ(q)}</b><button data-act="snapq" data-i="${i}" data-n="0.25" aria-label="More ${esc(f.name)}">+</button></div>
+      <button class="x" data-act="snapdrop" data-i="${i}" aria-label="Leave out ${esc(f.name)}">×</button></div>`; }).join('');
     return `<div class="sheet">${head('Your plate')}
       <div class="scroll">
         <div class="card"><div class="metrics">${metric(sum('kcal'), '', 'Calories')}${metric(sum('p'), 'g', 'Protein')}${metric(sum('c'), 'g', 'Carbs')}${metric(sum('f'), 'g', 'Fiber')}</div>
           ${s.res.note ? `<div class="lbl snapnote">${esc(s.res.note)}</div>` : ''}</div>
         <div class="list">${rows || `<div class="empty">Nothing left. Start over or add it by hand.</div>`}</div>
-        <div class="lbl snaphint">It's an estimate. Tap any food in the meal later to fix the numbers.</div>
+        <div class="lbl snaphint">It's a guess from a photo. Use − and + if you ate less or more.</div>
         ${chips}
       </div>
       <div class="pin"><div class="pinrow"><button class="btn ghost" data-act="snapredo">Start over</button><button class="btn" data-act="snapadd" ${items.length ? '' : 'disabled'}>Add to ${s.meal}</button></div></div></div>`;
@@ -380,10 +382,10 @@ function sheetSnap() {
   const slot = (k, title, sub) => `<div class="snapwrap"><label class="snapslot ${s[k] ? 'has' : ''}"><input type="file" accept="image/*" data-snap="${k}">
       ${s[k] ? `<img src="${s[k]}" alt="${title} photo">` : CAM_ICON}<b>${title}</b><i>${s[k] ? 'Tap to retake' : sub}</i></label>
       ${s[k] ? `<button class="x snapclear" data-act="snapclear" data-k="${k}" aria-label="Remove ${title.toLowerCase()} photo">×</button>` : ''}</div>`;
-  return `<div class="sheet">${head('Eating out')}
+  return `<div class="sheet">${head('Snap a meal')}
     <div class="scroll">
-      <div class="snaprow">${slot('plate', 'Your plate', 'Take a picture')}${slot('menu', 'The menu', 'Optional · more accurate')}</div>
-      <label class="field"><span>What did you order? (optional)</span><input id="snapnote" type="text" autocomplete="off" placeholder="Like: Olive Garden chicken alfredo" value="${esc(s.note)}"></label>
+      <div class="snaprow">${slot('plate', 'Your food', 'Take a picture')}${slot('menu', 'The menu', 'Eating out? Snap it too')}</div>
+      <label class="field"><span>What is it? (optional, helps a lot)</span><input id="snapnote" type="text" autocomplete="off" placeholder="Like: 1 cup Kraft mac and cheese" value="${esc(s.note)}"></label>
       ${chips}
       ${s.err ? `<div class="nag soft">${esc(s.err)}</div>` : ''}
     </div>
@@ -795,7 +797,7 @@ function sheetAdd() {
     <div class="searchbar"><input id="q" type="search" placeholder="Search food or barcode number" autocomplete="off" value="${esc(a.q)}">
       <button class="scanbtn" data-act="openscan" aria-label="Scan a barcode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M16 8v8"/></svg><span>Scan</span></button></div>
     <div class="scroll" id="results"></div>
-    <div class="pin"><div class="pinrow"><button class="btn ghost" data-act="opensnap">${CAM_ICON}Eating out</button><button class="btn ghost" data-act="custom">+ Custom food</button></div></div></div>`;
+    <div class="pin"><div class="pinrow"><button class="btn ghost" data-act="opensnap">${CAM_ICON}Snap a meal</button><button class="btn ghost" data-act="custom">+ Custom food</button></div></div></div>`;
 }
 
 function renderResults() {
@@ -972,11 +974,12 @@ const acts = {
   snapmeal: (e) => { ui.snap.meal = e.dataset.m; },
   snapclear: (e) => { ui.snap[e.dataset.k] = null; },
   snapgo: () => { if (ui.snap.plate && !ui.snap.busy) snapEstimate(); return false; },
+  snapq: (e) => { const it = ui.snap.res.items[+e.dataset.i]; it.q = Math.max(0.25, Math.min(3, (it.q || 1) + +e.dataset.n)); },
   snapdrop: (e) => { ui.snap.res.items.splice(+e.dataset.i, 1); },
   snapredo: () => { Object.assign(ui.snap, { plate: null, menu: null, res: null, err: '', note: '' }); },
   snapadd: () => {
     const s = ui.snap, foods = L(todayStr()).foods, at = nowMinutes();
-    for (const it of s.res.items) foods.push({ name: it.name, serving: it.portion, kcal: it.kcal, p: it.p, c: it.c, f: it.f, qty: 1, meal: s.meal, at, photo: true });
+    for (const it of s.res.items) foods.push({ name: it.name, serving: it.portion, kcal: it.kcal, p: it.p, c: it.c, f: it.f, qty: it.q || 1, meal: s.meal, at, photo: true });
     const back = ui.add && ui.add.back === 'meal', meal = s.meal;
     ui.snap = null; ui.add = null; ui.tab = 'food'; save();
     if (back) { ui.mealEdit = meal; ui.sheet = 'meal'; } else ui.sheet = null;

@@ -128,10 +128,12 @@ const MEAL_SCHEMA = {
   },
   required: ['items', 'note'],
 };
-const MEAL_SYSTEM = `You are a nutrition estimator inside a food-logging app. You look at photos of restaurant meals and estimate what was eaten.
+const MEAL_SYSTEM = `You are a nutrition estimator inside a food-logging app. You look at a photo of food she ate and estimate it.
 Rules:
 - List each distinct food on the plate as its own item (for example the steak, the fries, the side salad, the drink if one is clearly hers).
-- Use realistic restaurant portions, which are bigger than home portions, and count cooking oil, butter, dressings and sauces.
+- Judge the amount from what is actually visible: compare it to the plate or bowl, the fork or spoon, or her hand. A typical side bowl of mac and cheese is about 1 cup, not a restaurant platter.
+- Do not assume a restaurant unless the photo or her note shows one (a menu, restaurant plating, a takeout box). Home-made and boxed food gets ordinary home or package values.
+- Use typical middle values, not worst-case. Only count oil, butter, cheese or sauce you can see or that the dish normally has. People log honestly here, and over-estimating is as wrong as under-estimating.
 - Give calories and grams of protein, carbs and fiber for the whole portion shown.
 - If a menu photo is included, find the dish on it that matches the plate (and her note) and use its name and any calories printed on the menu.
 - If something is unclear, give your best typical-restaurant estimate. Never refuse and never return an empty list if there is food in the photo.
@@ -169,7 +171,7 @@ async function mealPhoto(req, env) {
   if (nAll >= AI_DAILY_CAP || nMe >= AI_PHONE_CAP) return json({ error: 'limit' }, 429);
   await Promise.all([env.BT.put(kAll, String(nAll + 1), { expirationTtl: 172800 }), env.BT.put(kMe, String(nMe + 1), { expirationTtl: 172800 })]);
 
-  const content = [{ type: 'text', text: `Photo 1 is the plate she ate.${menu ? ' Photo 2 is the restaurant menu.' : ''}${note ? ` Her note: ${note}.` : ''} Estimate the nutrition.` },
+  const content = [{ type: 'text', text: `Photo 1 is the food she ate.${menu ? ' Photo 2 is the restaurant menu, so this one is from a restaurant.' : ''}${note ? ` Her note: ${note}.` : ''} Estimate the nutrition.` },
     { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + plate } }];
   if (menu) content.push({ type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + menu } });
   const messages = [{ role: 'system', content: MEAL_SYSTEM }, { role: 'user', content }];
