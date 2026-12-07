@@ -562,7 +562,7 @@ const SECTIONS = {
     wfold('stepGoal', 'Steps on walk days'),
   ] },
   reminders: { name: 'Reminders', folds: () => {
-    const kinds = { food: 'Food', water: 'Water', gym: 'Workout', walk: 'Walk' };
+    const kinds = { food: 'Food', water: 'Water', gym: 'Workout', walk: 'Walk', snack: 'Food check-in' };
     const line = (label, day) => {
       const by = {}; for (const s of slotsFor(day)) (by[kinds[s.kind]] ||= []).push(hm(s.at));
       return `<div class="when"><b>${label}</b><span>${Object.entries(by).map(([k, v]) => `${k} ${v.join(', ')}`).join(' · ')}</span></div>`;
@@ -574,7 +574,7 @@ const SECTIONS = {
         line('Off day', { shift: 'off', plan: 'legs' }) + line('Day shift', { shift: 'day', plan: 'legs' }) +
         line('Before a night', { shift: 'night', plan: 'legs' }) + line('After a night', { shift: 'off', afterNight: true, plan: 'walk' }) +
         line('Between nights', { shift: 'night', afterNight: true, plan: 'walk' }) +
-        '<p>During a shift only water reminders are sent. Nothing at all is sent before your schedule is saved.</p>'),
+        '<p>During a shift, only water reminders and the 11:45 pm food check-in are sent. Nothing at all is sent before your schedule is saved.</p>'),
     ];
   } },
   schedule: { name: 'Schedule', folds: () => {

@@ -22,6 +22,12 @@ export const ROASTS = {
     'Those weights are not going to lift themselves, princess.',
     'Skipping today, baby girl? Bold. Wrong, but bold.',
   ],
+  // 11:45 pm check-in on night shifts
+  snack: [
+    'Gotten food yet, Anna?',
+    'Cheese time?',
+    "I think it's time for a pink lemonade.",
+  ],
   water: [
     'Your bottle is still full. Embarrassing, queen. Drink.',
     'Dry as a cracker over here, Anna. 32 oz. Now.',
@@ -34,6 +40,7 @@ export const POLITE = {
   walk: ['Hey Anna, time to get your 10k steps in.'],
   gym: ['Hey Anna, today\'s workout is waiting for you.'],
   water: ['Hey Anna, time for another bottle of water.'],
+  snack: ['Gotten food yet, Anna?', 'Cheese time?', "I think it's time for a pink lemonade."],
 };
 
 export function roastFor(kind, roastMode = true, seed = Date.now()) {
@@ -53,6 +60,7 @@ export function slotsFor(day) {
   // water is the one reminder allowed during a shift. A night shift crosses midnight and the
   // count starts over then, so the back half of the night gets its own reminder.
   if (day.afterNight) add('wn', T(3), 'water', 1);
+  if (day.shift === 'night') add('sn', T(23, 45), 'snack', 0); // mid-shift food check-in
   if (day.afterNight && day.shift === 'night') {
     add('f1', T(16), 'food', 1); add('w1', T(17, 30), 'water', 1); add('m1', T(17), move, 1);
   } else if (day.afterNight) {
@@ -78,6 +86,7 @@ export function slotsFor(day) {
 
 // progress = { foods: n, water: n, moveDone: bool }
 export function unmet(slot, progress = {}) {
+  if (slot.kind === 'snack') return true; // a check-in, not a roast: always goes out
   if (slot.kind === 'food') return (progress.foods || 0) < slot.need;
   if (slot.kind === 'water') return (progress.water || 0) < slot.need;
   return !progress.moveDone;
@@ -108,7 +117,7 @@ export const RESET_DAY = '2026-12-07';
 export const gymHeld = (date, min) => GYM_HOLDS[date] != null && min < GYM_HOLDS[date];
 
 export function dueNudges(day, progress, fromMin, toMin, sent = [], date = '') {
-  const ok = (s) => (s.kind === 'water' || (!atWork(day, s.at) && !atWork(day, toMin))) && !((s.kind === 'gym' || s.kind === 'walk') && gymHeld(date, Math.max(s.at, toMin)));
+  const ok = (s) => (s.kind === 'water' || s.kind === 'snack' || (!atWork(day, s.at) && !atWork(day, toMin))) && !((s.kind === 'gym' || s.kind === 'walk') && gymHeld(date, Math.max(s.at, toMin)));
   return slotsFor(day).filter((s) => s.at > fromMin && s.at <= toMin && ok(s) && unmet(s, progress) && !sent.includes(s.id));
 }
 
