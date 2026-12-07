@@ -18,19 +18,22 @@ const r0 = (n) => Math.round(n);
 
 /* ---------- state ---------- */
 const KEY = 'bodytea.v1';
+function makeId() { const a = new Uint8Array(16); crypto.getRandomValues(a); return [...a].map((b) => b.toString(16).padStart(2, '0')).join(''); }
 const fresh = () => ({
   v: 1, start: todayStr().slice(0, 8) + '01',
-  settings: { roast: true, goals: { kcal: 0, p: 0, c: 0, f: 0 }, bottleOz: 32, bottles: 2, stepGoal: 10000 },
-  shifts: {}, log: {}, recents: [], custom: [], push: null,
+  settings: { roast: true, theme: null, goals: { kcal: 0, p: 0, c: 0, f: 0 }, bottleOz: 32, bottles: 2, stepGoal: 10000 },
+  shifts: {}, log: {}, recents: [], custom: [], push: null, stepsId: makeId(), stepsSync: null,
 });
 let S = fresh();
 try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(fresh(), JSON.parse(raw)); } catch (e) { /* storage unavailable */ }
+if (!S.stepsId) S.stepsId = makeId();
+try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } // keep the step code from the first visit
 let planCache = null;
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ }
   queueSync();
 }
-const ui = { tab: 'today', sheet: null, cal: todayStr().slice(0, 7), add: null, review: null, msg: '' };
+const ui = { tab: 'today', sheet: null, cal: todayStr().slice(0, 7), add: null, review: null, msg: '', sec: null, fold: null, note: null, armed: null, pushMsg: '' };
 
 const L = (d) => (S.log[d] ||= { water: 0, ex: {}, steps: 0, walkDone: false, foods: [], swap: null });
 const shiftOf = (d) => S.shifts[d] || 'off';
@@ -111,16 +114,15 @@ function viewWorkout() {
   const swap = `<select class="swap" data-act="swap" aria-label="Change workout">${Object.entries(WORKOUTS).map(([k, v]) => `<option value="${k}" ${k === p ? 'selected' : ''}>${v.short}</option>`).join('')}</select>`;
   const head = `<div class="row head"><div><div class="eyebrow">${shiftLabel(d)}${dayInfo(d).afterNight ? ' · coming off nights' : ''}</div><div class="title lg">${esc(w.name)}</div></div>${swap}</div>`;
   if (p === 'walk') {
-    const vals = Array.from({ length: 41 }, (_, i) => i * 500);
-    const idx = Math.min(40, Math.round(l.steps / 500));
     return `<div class="scroll">${head}
       <div class="card center">
         <div class="big xl" id="stepsNum">${l.steps.toLocaleString()}</div>
-        <div class="lbl">of ${st.stepGoal.toLocaleString()} steps</div>
+        <div class="lbl">of ${st.stepGoal.toLocaleString()} steps${healthToday() ? ` · from Health at ${hmIso(S.stepsSync.at)}` : ''}</div>
         <div class="bar"><span id="stepsBar" style="width:${Math.min(100, (l.steps / st.stepGoal) * 100)}%"></span></div>
+        ${S.stepsSync ? '<a class="link" href="shortcuts://run-shortcut?name=Body%20Tea%20Steps">Update from Health</a>' : '<button class="link" data-act="opensteps">Get steps from Health automatically</button>'}
       </div>
       <div class="card center"><div class="eyebrow">Slide to your step count</div>
-        <div class="wheel" id="wheel" data-idx="${idx}"><div class="wpad"></div>${vals.map((v) => `<div class="witem">${v.toLocaleString()}</div>`).join('')}<div class="wpad"></div></div>
+        ${wheelHTML('steps')}
       </div>
     </div>
     <div class="pin"><button class="btn ${moveDone(d) ? 'ghost' : ''}" data-act="walkdone">${l.walkDone ? 'Walk done ✓ (tap to undo)' : 'I did my walk'}</button></div>`;
@@ -172,16 +174,195 @@ function viewSchedule() {
 }
 
 /* ---------- sheets ---------- */
+/* ---------- settings: phone-style list (DAR settings spec) ---------- */
+const VERSION = '1.2';
+const ICON = {
+  roast: '<path d="M12 3c.5 3 4 5 4 9a4 4 0 0 1-8 0c0-2 1-3.5 2-4.5.2 1.8 1 2.8 2 3.2C12 8.5 11 6 12 3z"/>',
+  bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  goals: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01"/>',
+  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+  cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  data: '<path d="M4 7l8-4 8 4v10l-8 4-8-4z"/><path d="M4 7l8 4 8-4M12 11v10"/>',
+  steps: '<path d="M8 4c1.7 0 2.5 2 2.5 4.5S9.5 13 8 13s-2.5-2-2.5-4.5S6.3 4 8 4zM6 15.5h4V17a2 2 0 0 1-4 0zM16 7c1.7 0 2.5 2 2.5 4.5S17.5 16 16 16s-2.5-2-2.5-4.5S14.3 7 16 7zM14 18.5h4v.5a2 2 0 0 1-4 0z"/>',
+  info: '<circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/>',
+};
+const ico = (k) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+const range = (a, b, s) => Array.from({ length: Math.floor((b - a) / s) + 1 }, (_, i) => a + i * s);
+const G = () => S.settings.goals;
+const WHEELS = {
+  kcal: { vals: range(0, 4000, 50), fmt: (v) => (v ? `${v.toLocaleString()} cal` : 'Not set'), get: () => G().kcal, set: (v) => { G().kcal = v; } },
+  p: { vals: range(0, 300, 5), fmt: (v) => (v ? `${v} g` : 'Not set'), get: () => G().p, set: (v) => { G().p = v; } },
+  c: { vals: range(0, 500, 5), fmt: (v) => (v ? `${v} g` : 'Not set'), get: () => G().c, set: (v) => { G().c = v; } },
+  f: { vals: range(0, 80, 1), fmt: (v) => (v ? `${v} g` : 'Not set'), get: () => G().f, set: (v) => { G().f = v; } },
+  oz: { vals: range(8, 64, 2), fmt: (v) => `${v} oz`, get: () => S.settings.bottleOz, set: (v) => { S.settings.bottleOz = v; } },
+  bottles: { vals: range(1, 6, 1), fmt: (v) => `${v} × ${S.settings.bottleOz} oz = ${v * S.settings.bottleOz} oz`, get: () => S.settings.bottles, set: (v) => { S.settings.bottles = v; } },
+  stepGoal: { vals: range(2000, 25000, 500), fmt: (v) => `${v.toLocaleString()} steps`, get: () => S.settings.stepGoal, set: (v) => { S.settings.stepGoal = v; } },
+  steps: {
+    vals: range(0, 30000, 500), fmt: (v) => v.toLocaleString(), get: () => L(todayStr()).steps, set: (v) => { L(todayStr()).steps = v; },
+    after: (v) => { $('#stepsNum').textContent = v.toLocaleString(); $('#stepsBar').style.width = Math.min(100, (v / S.settings.stepGoal) * 100) + '%'; },
+  },
+};
+function wheelHTML(key) {
+  const w = WHEELS[key], cur = w.get();
+  let idx = w.vals.findIndex((v) => v >= cur); if (idx < 0) idx = w.vals.length - 1;
+  return `<div class="wheel" data-wheel="${key}" data-idx="${idx}"><div class="wpad"></div>${w.vals.map((v) => `<div class="witem">${w.fmt(v)}</div>`).join('')}<div class="wpad"></div></div>`;
+}
+
+const mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : { matches: true, addEventListener() {} };
+const isDark = () => (S.settings.theme ? S.settings.theme === 'dark' : mq.matches);
+function applyTheme() {
+  document.documentElement.dataset.theme = isDark() ? 'dark' : 'light';
+  const m = $('meta[name=theme-color]'); if (m) m.content = isDark() ? '#0b0b0d' : '#ffffff';
+}
+
+function pushState() {
+  if (ui.pushMsg) return { text: ui.pushMsg, warn: true };
+  if (S.push) return { text: 'On for this phone', warn: false };
+  if (!('PushManager' in window) || !('Notification' in window)) return { text: 'Add Body Tea to the Home Screen first', warn: true };
+  if (Notification.permission === 'denied') return { text: 'Blocked. Allow it in iPhone Settings › Notifications', warn: true };
+  return { text: 'Off', warn: false };
+}
+const hm = (m) => { const h = Math.floor(m / 60), mm = m % 60, h12 = ((h + 11) % 12) + 1; return `${h12}${mm ? ':' + pad(mm) : ''}${h < 12 ? 'a' : 'p'}`; };
+function savedMonths() {
+  const by = {};
+  for (const [d, t] of Object.entries(S.shifts)) { const k = d.slice(0, 7); (by[k] ||= { night: 0, day: 0 })[t]++; }
+  return Object.keys(by).sort().map((k) => ({ ym: k, ...by[k] }));
+}
+const monthName = (ym, short) => { const [y, m] = ym.split('-').map(Number); return `${short ? MONTHS[m - 1].slice(0, 3) : MONTHS[m - 1]} ${y}`; };
+const hmIso = (iso) => { const d = new Date(iso); return hm(d.getHours() * 60 + d.getMinutes()); };
+const healthToday = () => !!(S.stepsSync && ymd(new Date(S.stepsSync.at)) === ymd(new Date()));
+const stepLink = () => `${location.origin}/api/steps?id=${S.stepsId}`;
+const note = (id) => (ui.note && ui.note.id === id ? ui.note.text : '');
+
+const STATUS = {
+  goals() {
+    const g = G(), st = S.settings, rest = `${st.bottles * st.bottleOz} oz water · ${st.stepGoal / 1000}k steps`;
+    if (!g.kcal && !g.p) return { text: `Food goals not set · ${rest}`, warn: true };
+    return { text: `${g.kcal ? g.kcal.toLocaleString() + ' cal' : 'No cal goal'} · ${g.p} g protein · ${g.c} g carbs · ${g.f} g fiber · ${rest}`, warn: false };
+  },
+  reminders() {
+    if (!S.push) return { text: 'Phone notifications are off', warn: true };
+    return { text: `${S.settings.roast ? 'Roasts' : 'Polite reminders'} · timed around her shifts`, warn: false };
+  },
+  schedule() {
+    const ms = savedMonths();
+    if (!ms.length) return { text: 'No schedule yet · upload a screenshot in Schedule', warn: true };
+    const nights = ms.reduce((a, m) => a + m.night, 0);
+    return { text: `${ms.map((m) => monthName(m.ym, true)).join(' · ')} · ${nights} night shifts`, warn: false };
+  },
+  steps() {
+    if (!S.stepsSync) return { text: 'Not set up · steps are typed in by hand', warn: true };
+    const d = new Date(S.stepsSync.at);
+    return { text: `From Health · ${S.stepsSync.steps.toLocaleString()} steps at ${hmIso(S.stepsSync.at)}${healthToday() ? '' : ` on ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}`}`, warn: false };
+  },
+  data() {
+    const n = Object.values(S.log).filter((l) => l.foods.length || l.water || l.steps || Object.values(l.ex).some(Boolean)).length;
+    const last = S.lastBackup ? `backed up ${MONTHS[+S.lastBackup.slice(5, 7) - 1].slice(0, 3)} ${+S.lastBackup.slice(8)}` : 'never backed up';
+    return { text: `${n} day${n === 1 ? '' : 's'} logged on this phone · ${last}`, warn: !S.lastBackup && n >= 7 };
+  },
+  about() { return { text: `Body Tea ${VERSION} · data stays on this phone`, warn: false }; },
+};
+
+function fold(id, title, status, body, warn) {
+  const open = ui.fold === id;
+  return `<div class="fold ${open ? 'open' : ''}"><button class="fhead" data-act="fold" data-id="${id}" aria-expanded="${open}">
+    <span class="stext"><b>${esc(title)}</b><i class="${warn ? 'warn' : ''}">${esc(status)}</i></span><span class="chev ${open ? 'down' : ''}">›</span></button>
+    ${open ? `<div class="fbody">${body}</div>` : ''}</div>`;
+}
+const dangerBtn = (id, label, verb) => `<button class="btn danger" data-act="danger" data-id="${id}">${ui.armed === id ? `Tap again to ${verb}` : label}</button>`;
+const wfold = (key, title) => fold(key, title, WHEELS[key].fmt(WHEELS[key].get()), wheelHTML(key));
+
+const SECTIONS = {
+  goals: { name: 'Daily goals', folds: () => [
+    wfold('kcal', 'Calories'), wfold('p', 'Protein'), wfold('c', 'Carbs'), wfold('f', 'Fiber'),
+    wfold('oz', 'Bottle size'), wfold('bottles', 'Bottles a day'),
+    wfold('stepGoal', 'Steps on walk days'),
+  ] },
+  reminders: { name: 'Reminders', folds: () => {
+    const kinds = { food: 'Food', water: 'Water', gym: 'Workout', walk: 'Walk' };
+    const line = (label, day) => {
+      const by = {}; for (const s of slotsFor(day)) (by[kinds[s.kind]] ||= []).push(hm(s.at));
+      return `<div class="when"><b>${label}</b><span>${Object.entries(by).map(([k, v]) => `${k} ${v.join(', ')}`).join(' · ')}</span></div>`;
+    };
+    return [
+      fold('test', 'Send a test', note('test') || (S.push ? 'Sends one reminder to this phone now' : 'Turn on phone notifications first'),
+        `<button class="btn" data-act="testpush">Send a test</button>`, !S.push && !note('test')),
+      fold('times', 'When they come', 'Only if that thing is not done yet',
+        line('Off day', { shift: 'off', plan: 'legs' }) + line('Day shift', { shift: 'day', plan: 'legs' }) +
+        line('Before a night', { shift: 'night', plan: 'legs' }) + line('After a night', { shift: 'off', afterNight: true, plan: 'walk' }) +
+        line('Between nights', { shift: 'night', afterNight: true, plan: 'walk' })),
+    ];
+  } },
+  schedule: { name: 'Schedule', folds: () => {
+    const ms = savedMonths();
+    return [
+      fold('months', 'Saved months', ms.length ? `${ms.length} month${ms.length === 1 ? '' : 's'} saved` : 'Nothing saved yet',
+        ms.length ? ms.map((m) => `<div class="when"><b>${monthName(m.ym)}</b><span>${m.night} nights · ${m.day} day shifts</span></div>`).join('') : '<p>Upload a screenshot on the Schedule tab.</p>', !ms.length),
+      fold('clear', 'Clear saved schedule', note('clear') || 'Removes every saved shift',
+        `<p>Workouts go back to a plain rotation until a new schedule is uploaded.</p>${dangerBtn('clear', 'Clear saved schedule', 'clear it')}`),
+    ];
+  } },
+  steps: { name: 'Step tracking', folds: () => [
+    fold('link', 'Her step link', note('link') || 'Goes in the shortcut. Private to this phone',
+      `<p>The Shortcut sends her Health step count to this link. Keep it private.</p><div class="code">${esc(stepLink())}</div><button class="btn" data-act="copylink">Copy link</button>`),
+    fold('make', 'Make the shortcut', 'One time, about 2 minutes', `<ol class="howto">
+      <li>Open the <b>Shortcuts</b> app, tap <b>+</b>, and name it <b>Body Tea Steps</b>.</li>
+      <li>Add <b>Find Health Samples</b>. Set Type to <b>Steps</b> and Start Date to <b>Today</b>.</li>
+      <li>Add <b>Calculate Statistics</b> and set it to <b>Sum</b> of Health Samples.</li>
+      <li>Add <b>Get Contents of URL</b> and paste her step link. Tap the arrow: Method <b>POST</b>, Request Body <b>Form</b>, add a Text field named <b>steps</b> and pick <b>Statistics</b> as its value.</li>
+      <li>Tap <b>▶</b> once and allow Health access.</li></ol>`),
+    fold('auto', 'Run it automatically', 'So the walk roasts know she walked', `<ol class="howto">
+      <li>In Shortcuts, open <b>Automation</b>, tap <b>+</b>, then <b>Time of Day</b>.</li>
+      <li>Pick <b>4:30 PM</b>, <b>Daily</b>, and <b>Run Immediately</b>.</li>
+      <li>Choose <b>Body Tea Steps</b> and tap Done.</li>
+      <li>Add a second one at <b>8:30 PM</b>. More times means fresher steps.</li></ol>
+      <p>Walk reminders go out between 5 and 9 pm, so these times catch her steps first.</p>`),
+    fold('check', 'Check it worked', note('check') || (S.stepsSync ? `Last update ${S.stepsSync.steps.toLocaleString()} steps at ${hmIso(S.stepsSync.at)}` : 'Run the shortcut once, then check'),
+      `<button class="btn" data-act="checksteps">Check now</button>`, !S.stepsSync && !note('check')),
+  ] },
+  data: { name: 'Your data', folds: () => [
+    fold('backup', 'Back up', note('backup') || (S.lastBackup ? `Last backup ${S.lastBackup}` : 'Never backed up'),
+      `<p>Saves a file with everything logged here. Keep it in Files or iCloud Drive.</p><button class="btn" data-act="backup">Download backup</button>`, !S.lastBackup && !note('backup')),
+    fold('restore', 'Restore from a backup', note('restore') || 'Replaces what is on this phone',
+      `<p>Pick a Body Tea backup file. Everything on this phone is replaced by it.</p><label class="btn ghost">Choose backup file<input type="file" accept=".json,application/json" id="restorefile" hidden></label>`),
+    fold('wipe', 'Delete everything', 'Food log, workouts, water, schedule and settings',
+      `<p>This cannot be undone. Download a backup first if she might want it back.</p>${dangerBtn('wipe', 'Delete everything', 'delete everything')}`),
+  ] },
+  about: { name: 'About', folds: () => [
+    fold('update', 'Get the latest version', `Body Tea ${VERSION}`,
+      `<p>Reloads the app so the newest changes show up. Nothing logged is lost.</p><button class="btn" data-act="update">Reload app</button>`),
+    fold('where', 'Where her data lives', 'On this phone only',
+      '<p>The food log, workouts, water and schedule are saved on this phone. The reminder server only knows her shift plan and whether today\'s boxes are checked, so it knows when to nag.</p>'),
+  ] },
+};
+
 function sheetSettings() {
-  const st = S.settings, g = st.goals;
-  const num = (k, label, v) => `<label class="field"><span>${label}</span><input inputmode="numeric" data-goal="${k}" value="${v || ''}" placeholder="0"></label>`;
-  return `<div class="sheet"><div class="sheethead"><div class="title lg">Settings</div><button class="x big" data-act="close" aria-label="Close">×</button></div>
-  <div class="scroll">
-    <div class="card"><div class="row"><div><div class="title">Roast mode</div><div class="lbl">Off = polite reminders</div></div>
-      <button class="toggle ${st.roast ? 'on' : ''}" data-act="roast" aria-label="Roast mode"><span></span></button></div></div>
-    <div class="card"><div class="title">Phone notifications</div><div class="lbl" id="pushStatus">${S.push ? 'On for this phone' : 'Off'}</div>
-      <div class="row gap"><button class="btn sm" data-act="push">${S.push ? 'Re-connect' : 'Turn on'}</button><button class="btn sm ghost" data-act="testpush">Send a test</button></div></div>
-    <div class="card"><div class="title">Daily goals</div><div class="fields">${num('kcal', 'Calories', g.kcal)}${num('p', 'Protein g', g.p)}${num('c', 'Carbs g', g.c)}${num('f', 'Fiber g', g.f)}</div></div>
+  if (ui.sec) {
+    const s = SECTIONS[ui.sec];
+    return `<div class="sheet"><div class="strip"><span>${s.name}</span></div>
+      <button class="back" data-act="secback">‹ Settings</button>
+      <div class="scroll folds">${s.folds().join('')}</div></div>`;
+  }
+  const st = S.settings, ps = pushState();
+  const sw = (key, icon, name, sub, on, warn) =>
+    `<button class="srow" data-act="sw" data-key="${key}" role="switch" aria-checked="${on}">${ico(icon)}<span class="stext"><b>${name}</b><i class="${warn ? 'warn' : ''}">${esc(sub)}</i></span><span class="switch ${on ? 'on' : ''}"><span></span></span></button>`;
+  const row = (sec, icon, name) => {
+    const s = STATUS[sec]();
+    return `<button class="mrow" data-act="sec" data-sec="${sec}">${ico(icon)}<span class="stext"><b>${name}</b><i class="${s.warn ? 'warn' : ''}">${esc(s.text)}</i></span><span class="chev">›</span></button>`;
+  };
+  return `<div class="sheet"><div class="strip"><span>Settings</span><button class="stripx" data-act="close" aria-label="Close settings">×</button></div>
+  <div class="slist">
+    ${sw('roast', 'roast', 'Roast mode', st.roast ? 'Rude reminders' : 'Polite reminders', st.roast)}
+    ${sw('push', 'bell', 'Phone notifications', ps.text, !!S.push, ps.warn)}
+    ${sw('dark', 'moon', 'Dark mode', st.theme ? 'Set here' : 'Following the phone', isDark())}
+    <hr class="sdiv">
+    ${row('goals', 'goals', 'Daily goals')}
+    ${row('reminders', 'clock', 'Reminders')}
+    ${row('schedule', 'cal', 'Schedule')}
+    ${row('steps', 'steps', 'Step tracking')}
+    ${row('data', 'data', 'Your data')}
+    ${row('about', 'info', 'About')}
   </div></div>`;
 }
 
@@ -301,19 +482,24 @@ function render() {
   sh.innerHTML = ui.sheet === 'settings' ? sheetSettings() : ui.sheet === 'add' ? sheetAdd() : ui.sheet === 'review' ? sheetReview() : '';
   sh.hidden = !ui.sheet;
   if (ui.sheet === 'add' && !ui.add.sel && !ui.add.custom) renderResults();
-  const wheel = $('#wheel');
-  if (wheel) {
-    wheel.scrollTop = +wheel.dataset.idx * 44;
-    let t; wheel.addEventListener('scroll', () => {
-      clearTimeout(t); t = setTimeout(() => {
-        const steps = Math.round(wheel.scrollTop / 44) * 500, l = L(todayStr());
-        if (steps === l.steps) return;
-        l.steps = steps; save();
-        $('#stepsNum').textContent = steps.toLocaleString();
-        $('#stepsBar').style.width = Math.min(100, (steps / S.settings.stepGoal) * 100) + '%';
+  document.querySelectorAll('.wheel[data-wheel]').forEach((wh) => {
+    const w = WHEELS[wh.dataset.wheel];
+    wh.scrollTop = +wh.dataset.idx * 44;
+    // only a finger moving the wheel changes the value; placing it on screen must not round her Health steps
+    let t, touched = false;
+    for (const ev of ['pointerdown', 'touchstart', 'wheel', 'keydown']) wh.addEventListener(ev, () => { touched = true; }, { passive: true });
+    wh.addEventListener('scroll', () => {
+      if (!touched) return;
+      clearTimeout(t);
+      t = setTimeout(() => {
+        const v = w.vals[Math.max(0, Math.min(w.vals.length - 1, Math.round(wh.scrollTop / 44)))];
+        if (v === w.get()) return;
+        w.set(v); save();
+        if (w.after) w.after(v);
+        else { const h = wh.closest('.fold'); if (h) h.querySelector('.fhead i').textContent = w.fmt(v); }
       }, 120);
     });
-  }
+  });
 }
 
 /* ---------- actions ---------- */
@@ -321,7 +507,7 @@ const defaultMeal = () => { const h = now().getHours(); return h < 11 ? 'Breakfa
 const acts = {
   tab: (e) => { ui.tab = e.dataset.tab; ui.msg = ''; },
   sheet: (e) => { ui.sheet = e.dataset.sheet; },
-  close: () => { ui.sheet = null; ui.add = null; ui.review = null; },
+  close: () => { ui.sheet = null; ui.add = null; ui.review = null; ui.sec = null; ui.fold = null; ui.note = null; ui.armed = null; },
   water: (e) => { const l = L(todayStr()), i = +e.dataset.i; l.water = l.water === i + 1 ? i : i + 1; save(); },
   ex: (e) => { const d = todayStr(), l = L(d), k = `${planOf(d)}:${e.dataset.i}`; l.ex[k] = !l.ex[k]; save(); },
   walkdone: () => { const l = L(todayStr()); l.walkDone = !l.walkDone; save(); },
@@ -357,10 +543,62 @@ const acts = {
     ui.cal = (r.months.find((mo) => mo.complete) || r.months[0]).ym;
     planCache = null; ui.sheet = null; ui.review = null; ui.msg = 'Schedule saved. Workouts are planned around it.'; save();
   },
-  roast: () => { S.settings.roast = !S.settings.roast; save(); },
-  push: () => { enablePush(); return false; },
+  sec: (e) => { ui.sec = e.dataset.sec; ui.fold = null; ui.note = null; ui.armed = null; },
+  secback: () => { ui.sec = null; ui.fold = null; ui.note = null; ui.armed = null; },
+  fold: (e) => { ui.fold = ui.fold === e.dataset.id ? null : e.dataset.id; ui.armed = null; },
+  sw: (e) => {
+    const k = e.dataset.key, knob = e.querySelector('.switch');
+    knob.classList.toggle('on'); e.setAttribute('aria-checked', knob.classList.contains('on'));
+    if (k === 'push') { if (S.push) disablePush(); else enablePush(); return false; } // permission prompt must start inside the tap
+    setTimeout(() => {
+      if (k === 'roast') S.settings.roast = !S.settings.roast;
+      if (k === 'dark') { S.settings.theme = isDark() ? 'light' : 'dark'; applyTheme(); }
+      save(); render();
+    }, 250); // let the knob finish sliding
+    return false;
+  },
   testpush: () => { testPush(); return false; },
+  opensteps: () => { ui.sheet = 'settings'; ui.sec = 'steps'; ui.fold = 'make'; },
+  copylink: () => {
+    const done = (t) => { ui.note = { id: 'link', text: t }; render(); };
+    (navigator.clipboard ? navigator.clipboard.writeText(stepLink()) : Promise.reject()).then(() => done('Copied. Paste it into the shortcut'), () => done('Press and hold the link to copy it'));
+    return false;
+  },
+  checksteps: () => {
+    fetchSteps().then((r) => {
+      ui.note = { id: 'check', text: !r ? 'Could not reach the server' : r.steps == null ? 'Nothing yet. Run the shortcut, then check again' : `Got ${r.steps.toLocaleString()} steps at ${hmIso(r.at)}` };
+      render();
+    });
+    return false;
+  },
+  danger: (e) => {
+    const id = e.dataset.id;
+    if (ui.armed !== id) { ui.armed = id; clearTimeout(armT); armT = setTimeout(() => { ui.armed = null; render(); }, 4000); return; }
+    ui.armed = null; clearTimeout(armT);
+    if (id === 'clear') { S.shifts = {}; planCache = null; save(); ui.note = { id: 'clear', text: 'Schedule cleared' }; }
+    if (id === 'wipe') {
+      const sub = S.push; if (sub) disablePush();
+      try { localStorage.removeItem(KEY); } catch (err) { /* ignore */ }
+      S = fresh(); planCache = null; applyTheme(); save();
+      Object.assign(ui, { sheet: null, sec: null, fold: null, tab: 'today' });
+    }
+  },
+  backup: () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }));
+    a.download = `body-tea-backup-${todayStr()}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    S.lastBackup = todayStr(); save(); ui.note = { id: 'backup', text: `Saved body-tea-backup-${todayStr()}.json` };
+  },
+  update: () => {
+    (async () => {
+      try { for (const k of await caches.keys()) await caches.delete(k); const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch (err) { /* ignore */ }
+      location.reload();
+    })();
+    return false;
+  },
 };
+let armT = null;
 
 document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-act]');
@@ -373,6 +611,15 @@ document.addEventListener('change', async (ev) => {
   if (t.dataset.act === 'swap') { const d = todayStr(); L(d).swap = t.value === basePlan(d) ? null : t.value; save(); render(); }
   if (t.dataset.goal) { S.settings.goals[t.dataset.goal] = Math.max(0, +t.value || 0); save(); }
   if (t.id === 'shot' && t.files[0]) readShot(t.files[0]);
+  if (t.id === 'restorefile' && t.files[0]) {
+    try {
+      const o = JSON.parse(await t.files[0].text());
+      if (!o || !o.settings || !o.log || !o.shifts) throw new Error('bad');
+      S = Object.assign(fresh(), o); planCache = null; applyTheme(); save();
+      ui.note = { id: 'restore', text: 'Restored from backup' };
+    } catch (err) { ui.note = { id: 'restore', text: 'That file is not a Body Tea backup' }; }
+    render();
+  }
 });
 document.addEventListener('input', (ev) => {
   if (ev.target.id === 'q') { ui.add.q = ev.target.value; onlineSearch(); renderResults(); }
@@ -392,28 +639,46 @@ async function readShot(file) {
 }
 
 /* ---------- phone notifications ---------- */
-const setPushMsg = (m) => { const el = $('#pushStatus'); if (el) el.textContent = m; };
 const b64 = (s) => Uint8Array.from(atob((s + '='.repeat((4 - (s.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 async function enablePush() {
+  ui.pushMsg = '';
+  const done = (m) => { if (m) ui.pushMsg = m; setTimeout(render, 250); };
   try {
-    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-      return setPushMsg('On iPhone: tap Share, then Add to Home Screen, open Body Tea from there and try again.');
-    }
-    if ((await Notification.requestPermission()) !== 'granted') return setPushMsg('Notifications are blocked. Allow them in the phone settings for Body Tea.');
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return done('Add Body Tea to the Home Screen first, then open it from there');
+    if ((await Notification.requestPermission()) !== 'granted') return done('Blocked. Allow it in iPhone Settings › Notifications');
     const cfg = await fetch('/api/config').then((r) => r.json()).catch(() => null);
-    if (!cfg || !cfg.publicKey) return setPushMsg('The notification server is not set up yet (see the README).');
+    if (!cfg || !cfg.publicKey) return done('The reminder server is not reachable');
     const reg = await navigator.serviceWorker.ready;
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(cfg.publicKey) });
     S.push = sub.toJSON(); save(); syncNow();
-    setPushMsg('On for this phone');
-  } catch (e) { setPushMsg('Could not turn on notifications: ' + e.message); }
+  } catch (e) { return done('Could not turn on: ' + e.message); }
+  done();
+}
+async function disablePush() {
+  const sub = S.push; S.push = null; ui.pushMsg = ''; save();
+  try { const reg = await navigator.serviceWorker.getRegistration(); const s = reg && (await reg.pushManager.getSubscription()); if (s) await s.unsubscribe(); } catch (e) { /* ignore */ }
+  if (sub) fetch('/api/forget', { method: 'POST', body: JSON.stringify({ sub }) }).catch(() => {});
+  setTimeout(render, 250);
 }
 async function testPush() {
-  if (!S.push) return setPushMsg('Turn notifications on first.');
+  const say = (t) => { ui.note = { id: 'test', text: t }; render(); };
+  if (!S.push) return say('Turn on phone notifications first');
   try {
     const r = await fetch('/api/test', { method: 'POST', body: JSON.stringify({ sub: S.push, roast: S.settings.roast }) });
-    setPushMsg(r.ok ? 'Test sent. It should land in a few seconds.' : 'The test could not be sent.');
-  } catch (e) { setPushMsg('The test could not be sent.'); }
+    say(r.ok ? 'Sent. It should land in a few seconds.' : 'The test could not be sent');
+  } catch (e) { say('The test could not be sent'); }
+}
+async function fetchSteps() {
+  try {
+    const r = await fetch(`/api/steps?id=${S.stepsId}`).then((x) => (x.ok ? x.json() : null));
+    if (!r || r.steps == null) return r;
+    const changed = !S.stepsSync || S.stepsSync.at !== r.at || S.stepsSync.steps !== r.steps;
+    S.stepsSync = { steps: r.steps, at: r.at };
+    const d = ymd(new Date(r.at));
+    if (d === todayStr()) { const l = L(d); if (r.steps > l.steps) { l.steps = r.steps; save(); render(); } }
+    if (changed) { save(); if (!document.querySelector('.wheel:hover')) render(); }
+    return r;
+  } catch (e) { return null; }
 }
 let syncT = null;
 function queueSync() { if (!S.push) return; clearTimeout(syncT); syncT = setTimeout(syncNow, 2000); }
@@ -424,13 +689,15 @@ function syncNow() {
   for (const d of [addDays(t, -1), t]) prog[d] = progress(d);
   fetch('/api/sync', {
     method: 'POST', keepalive: true,
-    body: JSON.stringify({ sub: S.push, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, roast: S.settings.roast, days, progress: prog }),
+    body: JSON.stringify({ sub: S.push, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, roast: S.settings.roast, days, progress: prog, stepsId: S.stepsId, stepGoal: S.settings.stepGoal }),
   }).catch(() => {});
 }
 
 /* ---------- boot ---------- */
 if ('serviceWorker' in navigator && !params.get('nosw')) navigator.serviceWorker.register('./sw.js').catch(() => {});
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { planCache = null; render(); queueSync(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { planCache = null; render(); queueSync(); fetchSteps(); } });
+mq.addEventListener('change', () => { if (!S.settings.theme) { applyTheme(); render(); } });
+applyTheme();
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 // Netlify's free plan adds a "Powered by Netlify" badge in the bottom-right corner.
 // Leave it alone and give the tab bar and pinned buttons room underneath it instead.
@@ -444,3 +711,4 @@ window.addEventListener('resize', badgeRoom);
 badgeRoom();
 render();
 queueSync();
+fetchSteps();

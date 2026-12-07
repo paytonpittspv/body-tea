@@ -19,6 +19,18 @@ export function pending(rec, now = new Date(), windowMin = 20) {
   return { date, due: dueNudges(day, (rec.progress && rec.progress[date]) || {}, min - windowMin, min, sent) };
 }
 
+// If the Health shortcut has reported enough steps today, the walk counts as done.
+export async function addHealthSteps(rec, now = new Date(), store = getStore('steps')) {
+  if (!rec.stepsId) return;
+  const s = await store.get(rec.stepsId, { type: 'json' });
+  if (!s || s.steps == null) return;
+  const today = localNow(rec.tz, now).date;
+  if (localNow(rec.tz, new Date(s.at)).date !== today || s.steps < (rec.stepGoal || 10000)) return;
+  const day = rec.days && rec.days[today];
+  if (!day || day.plan !== 'walk') return;
+  rec.progress = { ...rec.progress, [today]: { ...((rec.progress || {})[today] || {}), moveDone: true } };
+}
+
 export default async () => {
   const store = getStore('subs');
   const push = vapid();
@@ -26,6 +38,7 @@ export default async () => {
   for (const b of blobs) {
     const rec = await store.get(b.key, { type: 'json' });
     if (!rec || !rec.sub) continue;
+    await addHealthSteps(rec);
     const { date, due } = pending(rec);
     if (!due.length) continue;
     const slot = due[0]; // one notification per run is plenty
