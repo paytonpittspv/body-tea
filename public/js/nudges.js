@@ -7,33 +7,33 @@ export const ROASTS = {
     'No meal? No booty...',
     'This is not giving slim thick... log your meal.',
     'Damn... could be a homeowner with that lack of activity.',
-    'Your food log is emptier than your excuses. Log it.',
-    'Muscles do not grow on vibes. Eat and log it.',
+    'Your food log is emptier than your excuses, Anna. Log it.',
+    'Muscles do not grow on vibes, baby girl. Eat and log it.',
   ],
   walk: [
     'Oink oink.',
-    'Oink oink. 10k steps. Go.',
-    'Those steps are not going to walk themselves.',
+    'Oink oink. 10k steps. Go, princess.',
+    'Those steps are not going to walk themselves, Anna.',
     'Damn... could be a homeowner with that lack of activity.',
   ],
   gym: [
     'Oink oink. The gym is literally in your building.',
     'Damn... could be a homeowner with that lack of activity.',
     'Those weights are not going to lift themselves, princess.',
-    'Skipping today? Bold. Wrong, but bold.',
+    'Skipping today, baby girl? Bold. Wrong, but bold.',
   ],
   water: [
-    'Your bottle is still full. Embarrassing. Drink.',
-    'Dry as a cracker over here. 32 oz. Now.',
-    'Hydrate or stay crusty. Your choice.',
+    'Your bottle is still full. Embarrassing, queen. Drink.',
+    'Dry as a cracker over here, Anna. 32 oz. Now.',
+    'Hydrate or stay crusty, baby girl. Your choice.',
   ],
 };
 
 export const POLITE = {
-  food: ['Reminder: log what you ate today.'],
-  walk: ['Reminder: get your 10k steps in.'],
-  gym: ['Reminder: today\'s workout is waiting.'],
-  water: ['Reminder: time for another bottle of water.'],
+  food: ['Hey Anna, remember to log what you ate today.'],
+  walk: ['Hey Anna, time to get your 10k steps in.'],
+  gym: ['Hey Anna, today\'s workout is waiting for you.'],
+  water: ['Hey Anna, time for another bottle of water.'],
 };
 
 export function roastFor(kind, roastMode = true, seed = Date.now()) {

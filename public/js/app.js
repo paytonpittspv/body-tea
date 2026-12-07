@@ -109,8 +109,8 @@ function viewToday() {
     `<div class="metric"><div class="num">${r0(v)}<small>${unit}</small></div><div class="lbl">${label}</div>${goal ? `<div class="lbl goal">of ${r0(goal)}</div>` : ''}<div class="bar"><span style="width:${goal ? Math.min(100, (v / goal) * 100) : 0}%"></span></div></div>`;
   const fGood = foodGood(d), allGood = done && fGood && l.water >= st.bottles;
   return `<div class="scroll">
-    ${d === RESET_DAY ? `<div class="nag reset"><b>Big reset day.</b> Day 1 of the new you starts now.</div>` : ''}
-    ${allGood ? `<div class="nag hype">${esc(sass('Hydrated, fed and trained. Who is she?!', 'Everything done today. Great job.'))}</div>`
+    ${d === RESET_DAY && !allGood ? `<div class="nag reset"><b>Big reset day, Anna.</b> Day 1 of the new you starts now, baby girl.</div>`
+      : allGood ? `<div class="nag hype">${esc(sass('Hydrated, fed and trained. Who is she?! Oh right, it\'s you, queen.', 'Everything done today. Great job, Anna.'))}</div>`
       : nag ? `<div class="nag">${esc(roastFor(nag.kind, st.roast, dt.getDate() * 7 + nag.at))}</div>` : ''}
     <button class="card tap ${done ? 'good' : u.move ? 'urgent' : ''}" data-act="tab" data-tab="workout">
       <div class="row"><div class="eyebrow">${DOW[dt.getDay()]}, ${MONTHS[dt.getMonth()].slice(0, 3)} ${dt.getDate()} · ${shiftLabel(d)}${dayInfo(d).afterNight ? ' · off nights' : ''}</div>${done ? workoutPill(p) : u.move ? u.pill : ''}</div>
@@ -213,7 +213,7 @@ function viewWorkDash() {
       ${gain === null ? metric('—', '', 'Stronger') : metric((gain >= 0 ? '+' : '') + Math.round(gain * 100), '%', 'Stronger')}
       ${metric(prsMonth, '', 'PRs, 30 days')}
       ${metric(wkDone, '', 'Done this week')}</div>
-      ${prRows ? `<div class="prs">${prRows}</div>` : `<div class="lbl ask">${sass('No weights logged, no gains to brag about. Tap an exercise and log it.', 'Log the weight on each exercise and your gains and PRs show up here.')}</div>`}
+      ${prRows ? `<div class="prs">${prRows}</div>` : `<div class="lbl ask">${sass('No weights logged, no gains to brag about, princess. Tap an exercise and log it.', 'Log the weight on each exercise and your gains and PRs show up here.')}</div>`}
     </div>
   </div>
   <div class="pin"><button class="btn ${done ? 'ghost' : ''}" data-act="startwork">${btn}</button></div>`;
@@ -225,7 +225,7 @@ function viewSession() {
   const head = `<div class="row shead"><button class="iconb" data-act="wback" aria-label="Back to the workout dashboard">‹</button>
     <div class="stitle"><div class="eyebrow">Today's workout${l.swap && l.swap !== basePlan(d) ? ' · switched' : ''}</div><div class="title lg">${esc(w.name)}</div></div>
     <button class="link sm" data-act="sheet" data-sheet="about">About</button></div>`;
-  const pr = ui.pr ? `<div class="nag pr pinpr">New PR: ${esc(ui.pr.name)} ${+ui.pr.lb.toFixed(1)} lb, up ${+(ui.pr.lb - ui.pr.prev).toFixed(1)} lb.${sass(' Okay, who is she?!', '')}</div>` : '';
+  const pr = ui.pr ? `<div class="nag pr pinpr">New PR: ${esc(ui.pr.name)} ${+ui.pr.lb.toFixed(1)} lb, up ${+(ui.pr.lb - ui.pr.prev).toFixed(1)} lb.${sass(' Okay Anna, who are you?!', '')}</div>` : '';
   if (p === 'walk') {
     return `<div class="scroll">${head}
       <div class="card center">
@@ -286,7 +286,7 @@ function sheetMeal() {
   return `<div class="sheet"><div class="sheethead"><div class="title lg">${m}</div><button class="x big" data-act="close" aria-label="Close">×</button></div>
     <div class="scroll">
       <div class="card"><div class="metrics">${metric(sum('kcal'), '', 'Calories')}${metric(sum('p'), 'g', 'Protein')}${metric(sum('c'), 'g', 'Carbs')}${metric(sum('f'), 'g', 'Fiber')}</div></div>
-      <div class="meal">${rows || `<div class="empty">${sass(`No ${m.toLowerCase()}? The booty noticed.`, 'Nothing logged yet.')}</div>`}</div>
+      <div class="meal">${rows || `<div class="empty">${sass(EMPTY_MEAL[m], 'Nothing logged yet.')}</div>`}</div>
       ${items.length ? '<div class="hint">Tap a food to change it or move it to another meal.</div>' : ''}
     </div>
     <div class="pin"><button class="btn" data-act="openadd" data-m="${m}">+ Add to ${m}</button></div></div>`;
@@ -316,13 +316,20 @@ function sheetSwap() {
 const swapAbout = (k) => { const dd = doneThisWeek(k); return `<div class="eyebrow">${esc(WORKOUTS[k].name)}${dd ? ` · done ${DOW[parseD(dd).getDay()]}` : ''}</div><p>${esc(WORKOUTS[k].about)}</p>`; };
 const CREDIT = 'App developed by Payton Pitts';
 const creditLine = () => `<div class="credit">${CREDIT}</div>`;
+// what an empty meal says (roast mode)
+const EMPTY_MEAL = {
+  Breakfast: "No breakfast? Slim thick don't work like that, baby.",
+  Lunch: 'No lunch, princess? The booty noticed.',
+  Dinner: 'Skipping dinner? Body tea needs fuel, queen.',
+  Snacks: 'No snacks? Even princesses snack, Anna.',
+};
 const sass = (rude, polite) => (S.settings.roast ? rude : polite);
 // the nice side of roast mode: she gets hyped when she does well
 const pickBy = (list, seed) => list[Math.abs(seed) % list.length];
 const daySeed = () => parseD(todayStr()).getDate();
 const HYPE_MOVE = { pull: 'Arms snatched ✓', shoulders: 'Boulder shoulders ✓', legs: 'Booty built ✓', abs: 'Core of steel ✓', walk: '10k queen ✓' };
 const workoutPill = (p) => `<span class="pill good">${sass(HYPE_MOVE[p], 'Done ✓')}</span>`;
-const workoutDoneLine = () => sass(pickBy(['She ate that. Workout done.', 'Look at her go. Workout done.', 'That was a serve. Workout done.', 'Slim thick loading... workout done.'], daySeed()), 'Workout done. Nice work.');
+const workoutDoneLine = () => sass(pickBy(['You ate that, baby girl. Workout done.', 'Look at you go, princess. Workout done.', 'That was a serve, queen. Workout done.', 'Slim thick loading... workout done, Anna.'], daySeed()), 'Workout done. Nice work, Anna.');
 // eating well = protein goal hit and calories within 15% of the goal; without goals set, 3 meals logged
 function foodGood(d) {
   const l = L(d), t = totals(d), g = S.settings.goals;
@@ -330,14 +337,14 @@ function foodGood(d) {
   if (g.kcal || g.p) return (!g.p || t.p >= g.p) && (!g.kcal || (t.kcal >= g.kcal * 0.85 && t.kcal <= g.kcal * 1.15));
   return new Set(l.foods.map((f) => f.meal).filter((m) => m !== 'Snacks')).size >= 3;
 }
-const foodPill = () => `<span class="pill good">${sass(pickBy(['Fed and thriving ✓', 'Protein princess ✓', 'Fueled up ✓'], daySeed()), 'Goals hit ✓')}</span>`;
+const foodPill = () => `<span class="pill good">${sass(pickBy(['Fed and thriving ✓', 'Protein princess ✓', 'Fueled up, queen ✓'], daySeed()), 'Goals hit ✓')}</span>`;
 // what she hears for trying to dodge today's plan
 function swapRoast(from, to) {
   if (!S.settings.roast) return `Today's plan is ${WORKOUTS[from].name}. Switch anyway?`;
   if (from === 'legs') return 'Skipping leg day? The booty just filed a complaint.';
-  if (to === 'walk') return 'A walk instead of lifting? Okay, grandma.';
+  if (to === 'walk') return 'A walk instead of lifting? Okay, grandma Anna.';
   if (to === 'abs') return 'Lying on a mat instead? Interesting choice, princess.';
-  return 'So you want to be a baby today?';
+  return 'So you want to be a baby today, baby girl?';
 }
 const swapLabel = (k) => {
   const cur = planOf(todayStr());
@@ -462,8 +469,8 @@ const STATUS = {
   },
   reminders() {
     if (!S.push) return { text: 'Phone notifications are off', warn: true };
-    if (!Object.keys(S.shifts).length) return { text: 'Waiting for her schedule · nothing sends until it is saved', warn: true };
-    return { text: `${S.settings.roast ? 'Roasts' : 'Polite reminders'} · timed around her shifts`, warn: false };
+    if (!Object.keys(S.shifts).length) return { text: 'Waiting for your schedule · nothing sends until it is saved', warn: true };
+    return { text: `${S.settings.roast ? 'Roasts' : 'Polite reminders'} · timed around your shifts`, warn: false };
   },
   schedule() {
     const ms = savedMonths();
@@ -512,7 +519,7 @@ const SECTIONS = {
         line('Off day', { shift: 'off', plan: 'legs' }) + line('Day shift', { shift: 'day', plan: 'legs' }) +
         line('Before a night', { shift: 'night', plan: 'legs' }) + line('After a night', { shift: 'off', afterNight: true, plan: 'walk' }) +
         line('Between nights', { shift: 'night', afterNight: true, plan: 'walk' }) +
-        '<p>During a shift only water reminders are sent. Nothing at all is sent before her schedule is saved.</p>'),
+        '<p>During a shift only water reminders are sent. Nothing at all is sent before your schedule is saved.</p>'),
     ];
   } },
   schedule: { name: 'Schedule', folds: () => {
@@ -525,20 +532,20 @@ const SECTIONS = {
     ];
   } },
   steps: { name: 'Step tracking', folds: () => [
-    fold('link', 'Her step link', note('link') || 'Goes in the shortcut. Private to this phone',
-      `<p>The Shortcut sends her Health step count to this link. Keep it private.</p><div class="code">${esc(stepLink())}</div><button class="btn" data-act="copylink">Copy link</button>`),
+    fold('link', 'Your step link', note('link') || 'Goes in the shortcut. Private to this phone',
+      `<p>The Shortcut sends your Health step count to this link. Keep it private, princess.</p><div class="code">${esc(stepLink())}</div><button class="btn" data-act="copylink">Copy link</button>`),
     fold('make', 'Make the shortcut', 'One time, about 2 minutes', `<ol class="howto">
       <li>Open the <b>Shortcuts</b> app, tap <b>+</b>, and name it <b>Body Tea Steps</b>.</li>
       <li>Add <b>Find Health Samples</b>. Set Type to <b>Steps</b> and Start Date to <b>Today</b>.</li>
       <li>Add <b>Calculate Statistics</b> and set it to <b>Sum</b> of Health Samples.</li>
-      <li>Add <b>Get Contents of URL</b> and paste her step link. Tap the arrow: Method <b>POST</b>, Request Body <b>Form</b>, add a Text field named <b>steps</b> and pick <b>Statistics</b> as its value.</li>
+      <li>Add <b>Get Contents of URL</b> and paste your step link. Tap the arrow: Method <b>POST</b>, Request Body <b>Form</b>, add a Text field named <b>steps</b> and pick <b>Statistics</b> as its value.</li>
       <li>Tap <b>▶</b> once and allow Health access.</li></ol>`),
-    fold('auto', 'Run it automatically', 'So the walk roasts know she walked', `<ol class="howto">
+    fold('auto', 'Run it automatically', 'So the walk roasts know you walked', `<ol class="howto">
       <li>In Shortcuts, open <b>Automation</b>, tap <b>+</b>, then <b>Time of Day</b>.</li>
       <li>Pick <b>4:30 PM</b>, <b>Daily</b>, and <b>Run Immediately</b>.</li>
       <li>Choose <b>Body Tea Steps</b> and tap Done.</li>
       <li>Add a second one at <b>8:30 PM</b>. More times means fresher steps.</li></ol>
-      <p>Walk reminders go out between 5 and 9 pm, so these times catch her steps first.</p>`),
+      <p>Walk reminders go out between 5 and 9 pm, so these times catch your steps first.</p>`),
     fold('check', 'Check it worked', note('check') || (S.stepsSync ? `Last update ${S.stepsSync.steps.toLocaleString()} steps at ${hmIso(S.stepsSync.at)}` : 'Run the shortcut once, then check'),
       `<button class="btn" data-act="checksteps">Check now</button>`, !S.stepsSync && !note('check')),
   ] },
@@ -548,7 +555,7 @@ const SECTIONS = {
     fold('restore', 'Restore from a backup', note('restore') || 'Replaces what is on this phone',
       `<p>Pick a Body Tea backup file. Everything on this phone is replaced by it.</p><label class="btn ghost">Choose backup file<input type="file" accept=".json,application/json" id="restorefile" hidden></label>`),
     fold('wipe', 'Delete everything', 'Food log, workouts, water, schedule and settings',
-      `<p>This cannot be undone. Download a backup first if she might want it back.</p>${dangerBtn('wipe', 'Delete everything', 'delete everything')}`),
+      `<p>This cannot be undone. Download a backup first if you might want it back.</p>${dangerBtn('wipe', 'Delete everything', 'delete everything')}`),
   ] },
   about: { name: 'About', folds: () => [
     fold('update', 'Get the latest version', `Body Tea ${VERSION}`,
@@ -559,8 +566,8 @@ const SECTIONS = {
       <p>Every "oink oink" comes from a place of love. Every "no meal? no booty" is a public service announcement. This is what happens when your boyfriend learns to code just to remind you to drink water.</p>
       <p>So drink your water, log your food, lift the heavy things, and remember the gym is literally in your building. I'm proud of you already.</p>
       <p class="sig">Love, Payton</p></div>`),
-    fold('where', 'Where her data lives', 'On this phone only',
-      '<p>The food log, workouts, water and schedule are saved on this phone. The reminder server only knows her shift plan and whether today\'s boxes are checked, so it knows when to nag.</p>'),
+    fold('where', 'Where your data lives', 'On this phone only',
+      '<p>Your food log, workouts, water and schedule are saved right here on your phone, Anna. The reminder server only knows your shift plan and whether today\'s boxes are checked, so it knows when to nag you.</p>'),
   ] },
 };
 
