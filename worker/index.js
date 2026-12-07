@@ -136,7 +136,9 @@ Rules:
 - If a menu photo is included, find the dish on it that matches the plate (and her note) and use its name and any calories printed on the menu.
 - If something is unclear, give your best typical-restaurant estimate. Never refuse and never return an empty list if there is food in the photo.
 - note: one short sentence saying what you matched or assumed.
-Reply with JSON only, shaped like {"items":[{"name":"","portion":"","calories":0,"protein_g":0,"carbs_g":0,"fiber_g":0}],"note":""}.`;
+- Every item must have real, non-zero numbers. Never answer with 0 calories for food.
+Reply with JSON only. Example of the shape (numbers here are only an example):
+{"items":[{"name":"Grilled chicken sandwich","portion":"1 sandwich","calories":620,"protein_g":42,"carbs_g":55,"fiber_g":3},{"name":"French fries","portion":"medium side","calories":380,"protein_g":4,"carbs_g":48,"fiber_g":4}],"note":"Matched the grilled chicken sandwich; assumed a medium side of fries."}`;
 
 function pickJson(r) {
   let v = r && (r.response ?? r.result ?? r);
@@ -175,7 +177,7 @@ async function mealPhoto(req, env) {
   for (const opts of [{ response_format: { type: 'json_schema', json_schema: MEAL_SCHEMA } }, {}]) {
     try { const r = await env.AI.run(VISION, { messages, max_tokens: 900, temperature: 0.2, ...opts }); raw = JSON.stringify(r).slice(0, 600); out = pickJson(r); }
     catch (e) { lastErr = String(e.message || e); }
-    if (out && Array.isArray(out.items) && out.items.length) break;
+    if (out && Array.isArray(out.items) && out.items.some((it) => num(it.calories) > 0)) break;
   }
   if (!out || !Array.isArray(out.items) || !out.items.length) {
     if (/neuron|quota|limit|429/i.test(lastErr)) return json({ error: 'limit' }, 429);
