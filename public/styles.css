@@ -388,3 +388,5 @@ a.link { display: inline-block; text-decoration: none; }
 
 .nag.reset { background: linear-gradient(90deg, var(--purple), var(--pink)); color: #000; font-weight: 600; }
 .nag.reset b { font-weight: 800; }
+.nag.reset { padding: 8px 12px; font-size: 14px; }
+@media (max-height: 700px) { #main .nag { padding: 8px 12px; font-size: 14px; } }
