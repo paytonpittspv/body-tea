@@ -414,3 +414,11 @@ a.link { display: inline-block; text-decoration: none; }
 .card.over .cup svg { fill: var(--danger); stroke: var(--danger); }
 .card.over .plus span { border-color: var(--danger); color: var(--danger); }
 .pill.over { background: var(--danger); color: #fff; white-space: nowrap; flex: none; }
+
+.stepsline { margin-top: 0; }
+.stepsline b { color: var(--text); font-weight: 600; }
+#toast { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
+  background: var(--pink); color: #1a0f15; font-size: 14px; font-weight: 600; padding: 10px 16px; border-radius: 999px; white-space: nowrap; z-index: 60;
+  transition: opacity .25s, transform .25s; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { #toast { transition: opacity .2s; transform: translate(-50%, 0); } }

@@ -119,6 +119,7 @@ function viewToday() {
     <button class="card tap ${done ? 'good' : u.move ? 'urgent' : ''}" data-act="tab" data-tab="workout">
       <div class="row"><div class="eyebrow">${DOW[dt.getDay()]}, ${MONTHS[dt.getMonth()].slice(0, 3)} ${dt.getDate()} · ${shiftLabel(d)}${dayInfo(d).afterNight ? ' · off nights' : ''}</div>${done ? workoutPill(p) : u.move ? u.pill : ''}</div>
       <div class="row"><div class="big">${moveBig}</div></div>${held && !done ? '<div class="lbl">Gym opens up after 3 today</div>' : ''}
+      ${stepsLine(p, l)}
       <div class="title">${esc(w.name)}</div>
       <div class="bar"><span style="width:${pct * 100}%"></span></div>
     </button>
@@ -519,6 +520,18 @@ function savedMonths() {
 }
 const monthName = (ym, short) => { const [y, m] = ym.split('-').map(Number); return `${short ? MONTHS[m - 1].slice(0, 3) : MONTHS[m - 1]} ${y}`; };
 const hmIso = (iso) => { const d = new Date(iso); return hm(d.getHours() * 60 + d.getMinutes()); };
+// steps on the home card every day, with when Health last sent them
+function stepsLine(p, l) {
+  const when = healthToday() ? `updated ${hmIso(S.stepsSync.at)}` : S.stepsSync ? 'not updated yet today' : '';
+  if (p === 'walk') return when ? `<div class="lbl stepsline">${when}</div>` : '';
+  return `<div class="lbl stepsline"><b>${l.steps.toLocaleString()}</b> steps${when ? ` · ${when}` : ''}</div>`;
+}
+function toast(text) {
+  let t = document.getElementById('toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.textContent = text; t.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3500);
+}
 const healthToday = () => !!(S.stepsSync && ymd(new Date(S.stepsSync.at)) === ymd(new Date()));
 const stepLink = () => `${location.origin}/api/steps?id=${S.stepsId}`;
 const note = (id) => (ui.note && ui.note.id === id ? ui.note.text : '');
@@ -1047,6 +1060,7 @@ async function fetchSteps() {
     S.stepsSync = { steps: r.steps, at: r.at };
     const d = ymd(new Date(r.at));
     if (d === todayStr()) { const l = L(d); if (r.steps > l.steps) { l.steps = r.steps; save(); render(); } }
+    if (changed && d === todayStr()) toast(`Steps updated: ${r.steps.toLocaleString()} at ${hmIso(r.at)}`);
     if (changed) { save(); if (!document.querySelector('.wheel:hover')) render(); }
     return r;
   } catch (e) { return null; }
