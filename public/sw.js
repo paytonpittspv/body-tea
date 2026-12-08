@@ -1,4 +1,4 @@
-const CACHE = 'bodytea-v43';
+const CACHE = 'bodytea-v44';
 // everything the app needs to open with no signal (gym basement, hospital, airplane mode)
 const ASSETS = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'js/app.js', 'js/data.js', 'js/nudges.js', 'js/parse-schedule.js', 'js/scan.js',
   'vendor/zxing.min.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/badge.png'];
