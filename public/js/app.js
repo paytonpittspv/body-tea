@@ -800,18 +800,39 @@ function sheetAdd() {
     <div class="pin"><div class="pinrow"><button class="btn ghost" data-act="opensnap">${CAM_ICON}Snap a meal</button><button class="btn ghost" data-act="custom">+ Custom food</button></div></div></div>`;
 }
 
+// every food she has logged (last 90 days), newest first, plus custom foods; remembers how much she had last time
+function recentFoods() {
+  const seen = new Set(), out = [];
+  const keep = (f, extra) => { const k = f.name.trim().toLowerCase(); if (!k || seen.has(k)) return; seen.add(k);
+    out.push({ name: f.name, serving: f.serving, kcal: +f.kcal || 0, p: +f.p || 0, c: +f.c || 0, f: +f.f || 0, ...(f.barcode ? { barcode: f.barcode } : {}), ...extra }); };
+  const cutoff = addDays(todayStr(), -90);
+  for (const d of Object.keys(S.log).filter((d) => d >= cutoff && d <= todayStr()).sort().reverse())
+    for (const f of [...(S.log[d].foods || [])].sort((a, b) => (b.at || 0) - (a.at || 0))) keep(f, { lastQty: f.qty || 1 });
+  for (const f of [...S.recents, ...S.custom]) keep(f, {});
+  return out.slice(0, 80);
+}
 function renderResults() {
   const el = $('#results'); if (!el || !ui.add) return;
   const a = ui.add, q = a.q.trim().toLowerCase();
   const row = (f, src) => `<button class="res" data-act="pick" data-src="${src}" data-i="${f._i}"><span class="fname"><b>${esc(f.name)}</b><i>${esc(f.serving)} · ${r0(f.p)}g protein</i></span><span class="fk">${r0(f.kcal)}</span></button>`;
   const tag = (list) => list.map((f, i) => ({ ...f, _i: i }));
   let html = '';
-  const mine = tag([...S.recents, ...S.custom.filter((c) => !S.recents.some((r) => r.name === c.name))]);
+  const mine = tag(recentFoods());
   a.mine = mine;
-  const mineHit = mine.filter((f) => !q || f.name.toLowerCase().includes(q));
-  if (mineHit.length) html += `<div class="sec">${q ? 'Your foods' : 'Recent'}</div>` + mineHit.slice(0, q ? 8 : 5).map((f) => row(f, 'mine')).join('');
-  const local = tag(FOODS).filter((f) => !q || q.split(/\s+/).every((w) => f.name.toLowerCase().includes(w)));
-  if (local.length) html += `<div class="sec">Common foods</div>` + local.slice(0, q ? 12 : 30).map((f) => row(f, 'local')).join('');
+  const recentTab = !q && a.view !== 'all' && mine.length;
+  const tabs = !q && mine.length ? `<div class="seg" role="tablist"><button role="tab" class="${recentTab ? 'on' : ''}" data-act="addview" data-v="recent">Recent · ${mine.length}</button><button role="tab" class="${recentTab ? '' : 'on'}" data-act="addview" data-v="all">All foods</button></div>` : '';
+  if (recentTab) {
+    // everything she has logged, newest first: tap to adjust, + to log it again right away
+    const qrow = (f) => `<div class="resrow">${row(f, 'mine')}<button class="quick" data-act="quickadd" data-i="${f._i}" aria-label="Log ${esc(f.name)} again">+</button></div>`;
+    el.innerHTML = tabs + mine.map(qrow).join('');
+    return;
+  }
+  html += tabs;
+  const mineHit = mine.filter((f) => q && q.split(/\s+/).every((w) => f.name.toLowerCase().includes(w)));
+  if (mineHit.length) html += `<div class="sec">Your foods</div>` + mineHit.slice(0, 8).map((f) => row(f, 'mine')).join('');
+  const mineNames = new Set(mineHit.map((f) => f.name.toLowerCase()));
+  const local = tag(FOODS).filter((f) => (!q || q.split(/\s+/).every((w) => f.name.toLowerCase().includes(w))) && !mineNames.has(f.name.toLowerCase()));
+  if (local.length) html += `<div class="sec">${q ? 'Common foods' : 'All foods'}</div>` + local.slice(0, q ? 12 : 200).map((f) => row(f, 'local')).join('');
   if (q.length >= 3) {
     html += `<div class="sec">Packaged foods (Open Food Facts)</div>`;
     if (a.online === 'loading') html += '<div class="empty">Searching…</div>';
@@ -992,7 +1013,13 @@ const acts = {
     if (a.editIdx != null || (a.back === 'meal' && !a.sel && !a.custom)) { ui.add = null; ui.sheet = a.back === 'meal' ? 'meal' : null; return; }
     a.sel = null; a.custom = false;
   },
-  pick: (e) => { const a = ui.add, src = { mine: a.mine, local: FOODS, online: a.online }[e.dataset.src]; a.sel = { ...src[+e.dataset.i] }; delete a.sel._i; a.qty = 1; },
+  pick: (e) => { const a = ui.add, src = { mine: a.mine, local: FOODS, online: a.online }[e.dataset.src], f = src[+e.dataset.i]; a.sel = { ...f }; delete a.sel._i; delete a.sel.lastQty; a.qty = f.lastQty || 1; },
+  addview: (e) => { ui.add.view = e.dataset.v; },
+  quickadd: (e) => {
+    const a = ui.add, f = { ...a.mine[+e.dataset.i] }, qty = f.lastQty || 1; delete f._i; delete f.lastQty;
+    L(todayStr()).foods.push({ ...f, qty, meal: a.meal, at: nowMinutes() }); save();
+    toast(`Added ${f.name.length > 22 ? f.name.slice(0, 21) + '…' : f.name} to ${a.meal}`);
+  },
   qty: (e) => { ui.add.qty = Math.max(0.5, Math.min(20, ui.add.qty + +e.dataset.n)); },
   meal: (e) => { ui.add.meal = e.dataset.m; },
   addfood: () => {

@@ -467,3 +467,12 @@ a.link { display: inline-block; text-decoration: none; }
 @keyframes catbob { 50% { transform: translateY(-10px); } }
 @keyframes sway { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
 @media (prefers-reduced-motion: reduce) { #party, .partystage, .partycat, .partycat .balloon { animation: none; } }
+
+/* Log food: Recent / All foods */
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 2px 0 8px; border-radius: 999px; background: var(--track); }
+.seg button { min-height: 44px; border-radius: 999px; font-size: 15px; font-weight: 600; color: var(--mute); }
+.seg button.on { background: var(--card); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+.resrow { display: flex; align-items: center; gap: 6px; border-top: 1px solid var(--line); }
+.resrow .res { border-top: 0; flex: 1; min-width: 0; }
+.quick { flex: none; width: 44px; height: 44px; border-radius: 50%; font-size: 24px; font-weight: 600; line-height: 1; color: var(--pinkstrong, var(--pink)); border: 1.5px solid var(--pink); display: grid; place-items: center; }
+.quick:active { background: var(--pink); color: #1a0f15; }
