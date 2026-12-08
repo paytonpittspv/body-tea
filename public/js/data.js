@@ -25,11 +25,10 @@ export const WORKOUTS = {
     tips: ['Rest 60 seconds between sets.', 'Raises are about control, not heavy weight.', 'Stop a rep short if your shoulder pinches.'],
     ex: [
       ['Arnold press', '3 × 10', 'Dumbbells + bench', 'Sit tall on the upright bench, dumbbells in front of your shoulders with palms facing you. Press up while turning the palms forward, then turn them back on the way down.', true],
-      ['Dumbbell lateral raise', '3 × 12-15', 'Dumbbells', 'Slight bend in the elbows, lift out to the sides to shoulder height, pinkies slightly up.', true],
-      ['Cable face pull', '3 × 15', 'Cable tower', 'Rope at face height, pull toward your forehead with elbows high and wide.', true],
       ['6-way shoulder raise', '3 × 8', 'Dumbbells', 'Light dumbbells. Raise in front to shoulder height, open out to the sides, lift overhead, come back down to the sides, close in front, then lower. That is one rep.', true],
-      ['Single-arm cable lateral raise', '3 × 12 each', 'Cable tower', 'Handle at the bottom, cable across your body, raise out to the side to shoulder height.', true],
-      ['Dumbbell front raise', '2 × 12', 'Dumbbells', 'Raise straight in front to shoulder height, lower slowly. No swinging.', true],
+      ['Cable upright row', '3 × 12', 'Cable tower', 'Rope or straight bar at the bottom. Pull up along your body to chest height, elbows leading and higher than your hands.', true],
+      ['Cable face pull', '3 × 15', 'Cable tower', 'Rope at face height, pull toward your forehead with elbows high and wide.', true],
+      ['Dumbbell shrug', '3 × 12', 'Dumbbells', 'Heavy dumbbells at your sides, arms straight. Lift the shoulders straight up toward your ears, hold a second, lower slowly. No rolling.', true],
     ],
   },
   legs: {
