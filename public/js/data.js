@@ -24,10 +24,10 @@ export const WORKOUTS = {
     about: 'Rounded shoulders make everything else look more balanced. Presses build strength; the raises shape the sides and back of the shoulder.',
     tips: ['Rest 60 seconds between sets.', 'Raises are about control, not heavy weight.', 'Stop a rep short if your shoulder pinches.'],
     ex: [
-      ['Seated dumbbell press', '3 × 10', 'Dumbbells + bench', 'Back flat on the upright bench, press up until arms are straight, lower to ear height.', true],
+      ['Arnold press', '3 × 10', 'Dumbbells + bench', 'Sit tall on the upright bench, dumbbells in front of your shoulders with palms facing you. Press up while turning the palms forward, then turn them back on the way down.', true],
       ['Dumbbell lateral raise', '3 × 12-15', 'Dumbbells', 'Slight bend in the elbows, lift out to the sides to shoulder height, pinkies slightly up.', true],
       ['Cable face pull', '3 × 15', 'Cable tower', 'Rope at face height, pull toward your forehead with elbows high and wide.', true],
-      ['Rear delt fly', '3 × 12', 'Chest on incline bench', 'Chest on the bench, arms hang down, lift out wide like wings. Light weight.', true],
+      ['6-way shoulder raise', '3 × 8', 'Dumbbells', 'Light dumbbells. Raise in front to shoulder height, open out to the sides, lift overhead, come back down to the sides, close in front, then lower. That is one rep.', true],
       ['Single-arm cable lateral raise', '3 × 12 each', 'Cable tower', 'Handle at the bottom, cable across your body, raise out to the side to shoulder height.', true],
       ['Dumbbell front raise', '2 × 12', 'Dumbbells', 'Raise straight in front to shoulder height, lower slowly. No swinging.', true],
     ],
@@ -42,7 +42,7 @@ export const WORKOUTS = {
       ['Bulgarian split squat', '3 × 10 each', 'Dumbbells + bench', 'Back foot on the bench, lean slightly forward, drop the back knee straight down.', true],
       ['Leg extension', '3 × 12-15', 'Leg extension machine', 'Straighten the legs fully and squeeze the quads for a second at the top.', true],
       ['Seated leg curl', '3 × 12-15', 'Leg curl machine', 'Curl the heels under, pause, then let them up slowly.', true],
-      ['Calf raise', '3 × 15-20', 'On the leg press', 'Balls of the feet on the bottom edge of the plate, push up tall, stretch down low.', true],
+      ['Dumbbell calf raise', '3 × 15-20', 'Dumbbells + a step or plate', 'Dumbbells at your sides, balls of the feet on the edge of a step or weight plate. Push up tall, pause, then stretch the heels down low.', true, 30],
     ],
   },
   abs: {

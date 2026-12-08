@@ -963,9 +963,9 @@ const acts = {
     ui.swapArmed = null; ui.sheet = null;
   },
   exopen: (e) => {
-    const d = todayStr(), name = WORKOUTS[planOf(d)].ex[+e.dataset.i][0], l = L(d);
+    const d = todayStr(), ex = WORKOUTS[planOf(d)].ex[+e.dataset.i], name = ex[0], l = L(d);
     const s = liftStats(name, liftHistory());
-    ui.exi = +e.dataset.i; ui.exw = (l.w && l.w[name]) || (s ? s.last : 20); ui.sheet = 'exercise';
+    ui.exi = +e.dataset.i; ui.exw = (l.w && l.w[name]) || (s ? s.last : ex[5] || 20); ui.sheet = 'exercise'; // ex[5]: the weight she already uses
   },
   exsave: () => {
     const d = todayStr(), p = planOf(d), [name, , , , weighted] = WORKOUTS[p].ex[ui.exi], l = L(d);
