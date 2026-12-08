@@ -27,7 +27,7 @@ export const WORKOUTS = {
       ['Arnold press', '3 × 10', 'Dumbbells + bench', 'Sit tall on the upright bench, dumbbells in front of your shoulders with palms facing you. Press up while turning the palms forward, then turn them back on the way down.', true],
       ['Seated dumbbell press', '3 × 10', 'Dumbbells + bench', 'Seated shoulder press. Back flat on the upright bench, press up until arms are straight, lower to ear height.', true],
       ['6-way shoulder raise', '3 × 8', 'Dumbbells', 'Light dumbbells. Raise in front to shoulder height, open out to the sides, lift overhead, come back down to the sides, close in front, then lower. That is one rep.', true],
-      ['Cable upright row', '3 × 12', 'Cable tower', 'Rope or straight bar at the bottom. Pull up along your body to chest height, elbows leading and higher than your hands.', true],
+      ['Dumbbell upright row', '3 × 12', 'Dumbbells', 'Dumbbells in front of your thighs, palms facing you. Pull them straight up along your body to chest height, elbows leading and higher than your hands, then lower slowly.', true],
       ['Cable face pull', '3 × 15', 'Cable tower', 'Rope at face height, pull toward your forehead with elbows high and wide.', true],
       ['Dumbbell shrug', '3 × 12', 'Dumbbells', 'Heavy dumbbells at your sides, arms straight. Lift the shoulders straight up toward your ears, hold a second, lower slowly. No rolling.', true],
     ],
