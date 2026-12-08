@@ -28,8 +28,6 @@ export const WORKOUTS = {
       ['90° shoulder rotation', '3 × 12 · superset', 'Light dumbbells', 'Superset, right after the Arnold press. Stand tall, upper arms out to the sides at shoulder height, elbows bent 90° with hands pointing up. Rotate the forearms forward and down until level with the floor, then back up. Keep the elbows still.', true],
       ['Side-to-overhead raise', '3 × 10 · superset', 'Light dumbbells', 'Superset, last of the three, then rest. Start with the dumbbells at your sides. Keeping your arms straight the whole time, raise them out wide and keep going until they meet over your head, then lower the same way.', true],
       ['6-way shoulder raise', '3 × 8', 'Dumbbells', 'Light dumbbells. Raise in front to shoulder height, open out to the sides, lift overhead, come back down to the sides, close in front, then lower. That is one rep.', true],
-      ['Dumbbell upright row', '3 × 12', 'Dumbbells', 'Dumbbells in front of your thighs, palms facing you. Pull them straight up along your body to chest height, elbows leading and higher than your hands, then lower slowly.', true],
-      ['Dumbbell shrug', '3 × 12', 'Dumbbells', 'Heavy dumbbells at your sides, arms straight. Lift the shoulders straight up toward your ears, hold a second, lower slowly. No rolling.', true],
     ],
   },
   legs: {
