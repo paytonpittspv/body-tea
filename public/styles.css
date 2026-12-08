@@ -476,3 +476,7 @@ a.link { display: inline-block; text-decoration: none; }
 .resrow .res { border-top: 0; flex: 1; min-width: 0; }
 .quick { flex: none; width: 44px; height: 44px; border-radius: 50%; font-size: 24px; font-weight: 600; line-height: 1; color: var(--pinkstrong, var(--pink)); border: 1.5px solid var(--pink); display: grid; place-items: center; }
 .quick:active { background: var(--pink); color: #1a0f15; }
+
+/* the whole meal card opens the meal (food names and × still do their own thing) */
+.meal[data-act] { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s, background .12s; }
+.meal[data-act]:active { transform: scale(.985); background: color-mix(in srgb, var(--pink) 8%, var(--card)); }

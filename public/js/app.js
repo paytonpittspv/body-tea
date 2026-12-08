@@ -506,7 +506,7 @@ function viewFood() {
   const meals = MEALS.map((m) => {
     const items = l.foods.map((f, i) => ({ f, i })).filter((x) => x.f.meal === m);
     const kc = items.reduce((a, x) => a + x.f.kcal * x.f.qty, 0);
-    return `<div class="meal"><button class="mealhead" data-act="openmeal" data-m="${m}"><b>${m}</b><span>${r0(kc)} cal <em>Edit ›</em></span></button>${items.map(({ f, i }) =>
+    return `<div class="meal" data-act="openmeal" data-m="${m}"><button class="mealhead" data-act="openmeal" data-m="${m}"><b>${m}</b><span>${r0(kc)} cal <em>Edit ›</em></span></button>${items.map(({ f, i }) =>
       `<div class="food"><button class="fname" data-act="editfood" data-i="${i}"><b>${esc(f.name)}</b><i>${f.qty} × ${esc(f.serving)} · ${r0(f.p * f.qty)}g protein</i></button><span class="fk">${r0(f.kcal * f.qty)}</span><button class="x" data-act="delfood" data-i="${i}" aria-label="Remove ${esc(f.name)}">×</button></div>`).join('') || '<div class="empty">Nothing logged</div>'}</div>`;
   }).join('');
   return `<div class="scroll">
