@@ -339,7 +339,8 @@ function sheetDayPrev() {
     });
     body = `<div class="list">${parts.join('')}</div>`;
   }
-  const status = fin ? 'Done ✓' : d < today ? 'Missed' : d === today ? shiftLabel(d) : shiftLabel(d);
+  const nDone = p === 'walk' || !l ? 0 : exList(p, d).filter((_, i) => l.ex && l.ex[`${p}:${i}`]).length;
+  const status = fin ? 'Done ✓' : nDone ? `${nDone} of ${exList(p, d).length} done` : d < today ? 'Missed' : shiftLabel(d);
   return `<div class="sheet"><div class="sheethead"><div><div class="eyebrow">${esc(when)} · ${esc(status)}</div><div class="title lg fit">${esc(w.name)}</div></div><button class="x big" data-act="close" aria-label="Close">×</button></div>
     <div class="scroll">${body}</div>
     <div class="pin">${d === today ? `<button class="btn" data-act="prevstart">${fin ? 'Review workout' : 'Start workout'}</button>` : '<button class="btn ghost" data-act="close">Got it</button>'}</div></div>`;
