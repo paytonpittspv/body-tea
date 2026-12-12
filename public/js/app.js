@@ -238,7 +238,7 @@ function viewWorkDash() {
   let week = '';
   for (let x = weekStart(d), i = 0; i < 7; x = addDays(x, 1), i++) {
     const pl = planOf(x), fin = x <= d && moveDoneOn(x), missed = x < d && !fin;
-    week += `<div class="wk ${fin ? 'fin' : ''} ${missed ? 'miss' : ''} ${x === d ? 'now' : ''}"><i>${'SMTWTFS'[i]}</i><b>${fin ? '✓' : WORKOUTS[pl].tag}</b></div>`;
+    week += `<button class="wk ${fin ? 'fin' : ''} ${missed ? 'miss' : ''} ${x === d ? 'now' : ''}" data-act="dayprev" data-d="${x}" aria-label="Preview ${DOW[i]}: ${esc(WORKOUTS[pl].name)}"><i>${'SMTWTFS'[i]}</i><b>${fin ? '✓' : WORKOUTS[pl].tag}</b></button>`;
   }
   // strength numbers
   const lifts = Object.keys(hist).map((k) => liftStats(k, hist)).filter((s) => s.n >= 2);
@@ -317,6 +317,32 @@ function ssNote(p, d, i) {
   const ss = ssOf(p, i); if (!ss) return '';
   const list = exList(p, d), others = ss.group.filter((j) => j !== i && list[j]).map((j) => list[j][0]);
   return `<p class="ssnote"><b>Superset ${ss.letter}:</b> do one set of this and ${others.map(esc).join(' and ')}, back to back, then rest.</p>`;
+}
+/* ---------- tap a day in the week strip: what that day's workout looks like ---------- */
+function sheetDayPrev() {
+  const d = ui.prevD, today = todayStr(), p = planOf(d), w = WORKOUTS[p], dt = parseD(d), l = logged(d);
+  const when = d === today ? 'Today' : `${DOW[dt.getDay()]}, ${MONTHS[dt.getMonth()].slice(0, 3)} ${dt.getDate()}`;
+  const fin = d <= today && moveDoneOn(d);
+  let body;
+  if (p === 'walk') {
+    body = `<div class="card"><div class="big">${S.settings.stepGoal.toLocaleString()}<small> steps</small></div><p class="cue">${esc(w.about)}</p>${l && l.steps ? `<div class="lbl">She walked ${l.steps.toLocaleString()} steps.</div>` : ''}</div>`;
+  } else {
+    const list = exList(p, d), done = new Set(), parts = [];
+    const row = (x, i) => { const on = l && l.ex && l.ex[`${p}:${i}`], lb = l && l.w && l.w[x[0]], ss = ssOf(p, i);
+      return `<div class="pex ${on ? 'on' : ''}"><span class="pdot">${on ? '✓' : ''}</span><span class="fname"><b>${esc(x[0])}</b><i>${ss ? `<span class="sstag">Superset ${ss.letter}</span> · ` : ''}${esc(x[1])} · ${esc(x[2])}</i></span>${lb ? `<span class="wt"><b>${+lb.toFixed(1)}</b><small>lb</small></span>` : ''}</div>`; };
+    list.forEach((x, i) => {
+      if (done.has(i)) return;
+      const ss = ssOf(p, i);
+      if (!ss) { parts.push(row(x, i)); return; }
+      const m = ss.group.filter((j) => j < list.length); m.forEach((j) => done.add(j));
+      parts.push(`<div class="ssg">${m.map((j) => row(list[j], j)).join('')}</div>`);
+    });
+    body = `<div class="list">${parts.join('')}</div>`;
+  }
+  const status = fin ? 'Done ✓' : d < today ? 'Missed' : d === today ? shiftLabel(d) : shiftLabel(d);
+  return `<div class="sheet"><div class="sheethead"><div><div class="eyebrow">${esc(when)} · ${esc(status)}</div><div class="title lg fit">${esc(w.name)}</div></div><button class="x big" data-act="close" aria-label="Close">×</button></div>
+    <div class="scroll">${body}</div>
+    <div class="pin">${d === today ? `<button class="btn" data-act="prevstart">${fin ? 'Review workout' : 'Start workout'}</button>` : '<button class="btn ghost" data-act="close">Got it</button>'}</div></div>`;
 }
 function sheetExercise() {
   const d = todayStr(), p = planOf(d), [name, sets, eq, cue, weighted] = exList(p, d)[ui.exi];
@@ -978,7 +1004,7 @@ function render() {
   const sh = $('#sheet');
   if (ui.sheet !== 'scan' && scanStop) { scanStop(); scanStop = null; }
   const keepCamera = ui.sheet === 'scan' && $('#scanvideo');
-  if (!keepCamera) sh.innerHTML = ui.sheet === 'settings' ? sheetSettings() : ui.sheet === 'add' ? sheetAdd() : ui.sheet === 'review' ? sheetReview() : ui.sheet === 'exercise' ? sheetExercise() : ui.sheet === 'exswap' ? sheetExSwap() : ui.sheet === 'swap' ? sheetSwap() : ui.sheet === 'about' ? sheetAbout() : ui.sheet === 'meal' ? sheetMeal() : ui.sheet === 'scan' ? sheetScan() : ui.sheet === 'snap' ? sheetSnap() : '';
+  if (!keepCamera) sh.innerHTML = ui.sheet === 'settings' ? sheetSettings() : ui.sheet === 'add' ? sheetAdd() : ui.sheet === 'review' ? sheetReview() : ui.sheet === 'exercise' ? sheetExercise() : ui.sheet === 'exswap' ? sheetExSwap() : ui.sheet === 'dayprev' ? sheetDayPrev() : ui.sheet === 'swap' ? sheetSwap() : ui.sheet === 'about' ? sheetAbout() : ui.sheet === 'meal' ? sheetMeal() : ui.sheet === 'scan' ? sheetScan() : ui.sheet === 'snap' ? sheetSnap() : '';
   sh.hidden = !ui.sheet;
   if (ui.sheet === 'scan' && !keepCamera) beginScan();
   if (ui.sheet === 'add' && !ui.add.sel && !ui.add.custom) renderResults();
@@ -1048,6 +1074,8 @@ const acts = {
     }
     l.ex[`${p}:${ui.exi}`] = true; save(); ui.sheet = null;
   },
+  dayprev: (e) => { ui.prevD = e.dataset.d; ui.sheet = 'dayprev'; },
+  prevstart: () => { ui.sheet = null; return acts.startwork(); },
   exswapopen: () => { const cur = exList(planOf(todayStr()), todayStr())[ui.exi]; ui.exs = { pick: null, typed: '', sets: cur[1].replace(/\s*·\s*superset/i, ''), scope: 'always' }; ui.sheet = 'exswap'; },
   exswapback: () => { ui.exs = null; ui.sheet = 'exercise'; },
   exspick: (e) => { const i = +e.dataset.i; ui.exs.del = null; ui.exs.pick = ui.exs.pick === i ? null : i; ui.exs.typed = ''; if (ui.exs.pick != null) ui.exs.sets = exChoices(planOf(todayStr()), todayStr())[i].x[1]; },

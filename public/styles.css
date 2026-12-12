@@ -502,3 +502,11 @@ a.link { display: inline-block; text-decoration: none; }
 .mineex .pickex { flex: 1; min-width: 0; }
 .exdel { flex: none; min-width: 44px; height: 44px; border-radius: 999px; font-size: 20px; color: var(--mute); padding: 0 10px; }
 .exdel.armed { background: var(--danger); color: #fff; font-size: 13px; font-weight: 700; }
+
+/* week strip days are tappable; preview sheet */
+button.wk { cursor: pointer; color: inherit; font: inherit; }
+button.wk:active { transform: scale(.95); }
+.pex { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+.pex .fname { flex: 1; min-width: 0; }
+.pex .pdot { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--pink); display: grid; place-items: center; font-size: 14px; font-weight: 800; }
+.pex.on .pdot { background: var(--pink); color: #1a0f15; }
