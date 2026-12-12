@@ -73,11 +73,27 @@ function reflowWeek(d) {
 }
 const dayInfo = (d) => ({ shift: shiftOf(d), afterNight: shiftOf(addDays(d, -1)) === 'night', plan: planOf(d) });
 
-function exDone(d) { const p = planOf(d), l = L(d); return WORKOUTS[p].ex.filter((_, i) => l.ex[`${p}:${i}`]).length; }
+/* ---------- which exercises a day gets ----------
+   Some workouts (legs) have a different list each week. On top of that her own swaps win:
+   a swap "just for today" lives on that day's log, a swap "every time" replaces that spot in her plan. */
+const WEEK0 = parseD('2026-11-29'); // a Sunday; weeks count from here
+function weekSlot(p, d) {
+  const w = WORKOUTS[p]; if (!w || !w.weeks) return 0;
+  const n = Math.floor(Math.round((parseD(d) - WEEK0) / 864e5) / 7);
+  return ((n % w.weeks.length) + w.weeks.length) % w.weeks.length;
+}
+function exList(p, d) {
+  const w = WORKOUTS[p]; if (!w) return [];
+  const slot = weekSlot(p, d), base = w.weeks ? w.weeks[slot] : w.ex || [];
+  const mine = S.exSwap || {}, today = (S.log[d] && S.log[d].exOv) || {};
+  return base.map((x, i) => today[i] || mine[`${p}|${slot}|${i}`] || x);
+}
+const wk = (p, d) => ({ ...WORKOUTS[p], ex: exList(p, d) });
+function exDone(d) { const p = planOf(d), l = L(d); return exList(p, d).filter((_, i) => l.ex[`${p}:${i}`]).length; }
 function moveDone(d) {
   const p = planOf(d), l = L(d);
   if (p === 'walk') return l.walkDone || l.steps >= S.settings.stepGoal;
-  return exDone(d) === WORKOUTS[p].ex.length;
+  return exDone(d) === exList(p, d).length;
 }
 function totals(d) {
   const t = { kcal: 0, p: 0, c: 0, f: 0 };
@@ -101,7 +117,7 @@ function urgency(d, nowMin) {
 
 /* ---------- views ---------- */
 function viewToday() {
-  const d = todayStr(), dt = now(), p = planOf(d), w = WORKOUTS[p], l = L(d), st = S.settings;
+  const d = todayStr(), dt = now(), p = planOf(d), w = wk(p, d), l = L(d), st = S.settings;
   const nowMin = dt.getHours() * 60 + dt.getMinutes();
   let nag = currentNag(dayInfo(d), progress(d), nowMin); const u = urgency(d, nowMin);
   const held = gymHeld(d, nowMin);
@@ -192,7 +208,7 @@ function moveDoneOn(d) {
   const l = logged(d); if (!l) return false;
   const p = planOf(d);
   if (p === 'walk') return l.walkDone || l.steps >= S.settings.stepGoal;
-  return WORKOUTS[p].ex.every((_, i) => l.ex[`${p}:${i}`]);
+  return exList(p, d).every((_, i) => l.ex[`${p}:${i}`]);
 }
 function doneThisWeek(p) {
   const t = todayStr();
@@ -205,7 +221,7 @@ function viewWorkout() {
 }
 
 function viewWorkDash() {
-  const d = todayStr(), p = planOf(d), w = WORKOUTS[p], l = L(d), st = S.settings, dt = now();
+  const d = todayStr(), p = planOf(d), w = wk(p, d), l = L(d), st = S.settings, dt = now();
   const hist = liftHistory();
   const done = moveDone(d), n = exDone(d);
   const swapped = l.swap && l.swap !== basePlan(d);
@@ -248,7 +264,7 @@ function viewWorkDash() {
 }
 
 function viewSession() {
-  const d = todayStr(), p = planOf(d), w = WORKOUTS[p], l = L(d), st = S.settings;
+  const d = todayStr(), p = planOf(d), w = wk(p, d), l = L(d), st = S.settings;
   const hist = liftHistory();
   const head = `<div class="row shead"><button class="iconb" data-act="wback" aria-label="Back to the workout dashboard">‹</button>
     <div class="stitle"><div class="eyebrow">Today's workout${l.swap && l.swap !== basePlan(d) ? ' · switched' : ''}</div><div class="title lg">${esc(w.name)}</div></div>
@@ -282,7 +298,7 @@ function viewSession() {
 }
 
 function sheetExercise() {
-  const d = todayStr(), p = planOf(d), [name, sets, eq, cue, weighted] = WORKOUTS[p].ex[ui.exi];
+  const d = todayStr(), p = planOf(d), [name, sets, eq, cue, weighted] = exList(p, d)[ui.exi];
   const hist = liftHistory(), s = liftStats(name, hist);
   const metric = (num, unit, label) => `<div class="metric"><div class="num">${num}<small>${unit}</small></div><div class="lbl">${label}</div></div>`;
   let chart = '';
@@ -296,10 +312,39 @@ function sheetExercise() {
     <div class="scroll">
       ${weighted ? `<div class="card"><div class="metrics three">${metric(s ? +s.best.toFixed(1) : '—', s ? ' lb' : '', 'Best (PR)')}${metric(s ? +s.last.toFixed(1) : '—', s ? ' lb' : '', s ? 'Last · ' + shortDate(s.lastD) : 'Last time')}${metric(s && s.n >= 2 ? (s.gain >= 0 ? '+' : '') + Math.round(s.gain * 100) : '—', s && s.n >= 2 ? '%' : '', 'Since first')}</div></div>
       <div class="card center"><div class="eyebrow">Weight used today</div>${wheelHTML('lift')}</div>` : ''}
-      <div class="card"><div class="eyebrow">${esc(sets)} · ${esc(eq)}</div><p class="cue">${esc(cue)}</p></div>
+      <div class="card"><div class="eyebrow">${esc(sets)} · ${esc(eq)}</div>${cue ? `<p class="cue">${esc(cue)}</p>` : ''}</div>
       ${chart}
+      <button class="btn ghost swapex" data-act="exswapopen">${esc(sass("Don't like this one? Swap it", 'Swap this exercise'))}</button>
     </div>
     <div class="pin"><button class="btn" data-act="exsave" id="exsave">${weighted ? `Save ${fmtLb(ui.exw)} · mark done` : 'Mark done'}</button></div></div>`;
+}
+
+/* ---------- swap one exercise: pick one of hers, one of ours, or type a new one ---------- */
+function exChoices(p, d) {
+  const w = WORKOUTS[p], have = new Set(exList(p, d).map((x) => x[0].toLowerCase()));
+  const seen = new Set(), out = [];
+  const add = (x, mine) => { const k = x[0].toLowerCase(); if (have.has(k) || seen.has(k)) return; seen.add(k); out.push({ x, mine }); };
+  for (const x of (S.exLib && S.exLib[p]) || []) add(x, true);
+  for (const x of [...(w.weeks ? w.weeks.flat() : w.ex || []), ...(w.extra || [])]) add(x, false);
+  return out;
+}
+function sheetExSwap() {
+  const d = todayStr(), p = planOf(d), cur = exList(p, d)[ui.exi], st = ui.exs;
+  const choices = exChoices(p, d);
+  const row = (c, i) => `<button class="res pickex ${st.pick === i ? 'on' : ''}" data-act="exspick" data-i="${i}"><span class="fname"><b>${esc(c.x[0])}</b><i>${esc(c.x[1])} · ${c.mine ? 'Your exercise' : esc(c.x[2])}</i></span>${st.pick === i ? '<span class="tick">✓</span>' : ''}</button>`;
+  const mine = choices.map((c, i) => [c, i]).filter(([c]) => c.mine), ours = choices.map((c, i) => [c, i]).filter(([c]) => !c.mine);
+  const typed = st.typed.trim();
+  const pickName = typed || (st.pick != null ? choices[st.pick].x[0] : '');
+  return `<div class="sheet"><div class="sheethead"><button class="nav" data-act="exswapback" aria-label="Back">‹</button><div class="title lg fit">Swap ${esc(cur[0])}</div><button class="x big" data-act="close" aria-label="Close">×</button></div>
+    <div class="scroll">
+      <div class="fields"><label class="field"><span>Type a new exercise</span><input id="exsname" type="text" autocomplete="off" placeholder="Type it here" value="${esc(st.typed)}"></label>
+        <label class="field"><span>Sets × reps</span><input id="exssets" type="text" autocomplete="off" value="${esc(st.sets)}"></label></div>
+      ${mine.length ? `<div class="sec">Your exercises</div>${mine.map(([c, i]) => row(c, i)).join('')}` : ''}
+      ${ours.length ? `<div class="sec">More ${esc(WORKOUTS[p].short.toLowerCase())} exercises</div>${ours.map(([c, i]) => row(c, i)).join('')}` : ''}
+      <div class="seg scope" role="tablist"><button role="tab" class="${st.scope === 'today' ? 'on' : ''}" data-act="exsscope" data-v="today">Just today</button><button role="tab" class="${st.scope === 'always' ? 'on' : ''}" data-act="exsscope" data-v="always">Every time</button></div>
+      <div class="lbl scopenote">${st.scope === 'always' ? `Replaces ${esc(cur[0])} in your plan from now on.` : `Back to ${esc(cur[0])} next time.`}</div>
+    </div>
+    <div class="pin"><button class="btn" data-act="exsdo" ${pickName ? '' : 'disabled'}>${pickName ? `Swap in ${esc(pickName.length > 26 ? pickName.slice(0, 25) + '…' : pickName)}` : 'Pick or type one'}</button></div></div>`;
 }
 
 function sheetScan() {
@@ -434,7 +479,7 @@ function sheetMeal() {
 }
 
 function sheetAbout() {
-  const w = WORKOUTS[planOf(todayStr())];
+  const w = wk(planOf(todayStr()), todayStr());
   return `<div class="sheet"><div class="sheethead"><div class="title lg fit">${esc(w.name)}</div><button class="x big" data-act="close" aria-label="Close">×</button></div>
     <div class="scroll"><div class="card about"><div class="eyebrow">What this workout is</div><p>${esc(w.about)}</p></div>
       <div class="card about"><div class="eyebrow">How to do it</div><ul>${w.tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>
@@ -907,7 +952,7 @@ function render() {
   const sh = $('#sheet');
   if (ui.sheet !== 'scan' && scanStop) { scanStop(); scanStop = null; }
   const keepCamera = ui.sheet === 'scan' && $('#scanvideo');
-  if (!keepCamera) sh.innerHTML = ui.sheet === 'settings' ? sheetSettings() : ui.sheet === 'add' ? sheetAdd() : ui.sheet === 'review' ? sheetReview() : ui.sheet === 'exercise' ? sheetExercise() : ui.sheet === 'swap' ? sheetSwap() : ui.sheet === 'about' ? sheetAbout() : ui.sheet === 'meal' ? sheetMeal() : ui.sheet === 'scan' ? sheetScan() : ui.sheet === 'snap' ? sheetSnap() : '';
+  if (!keepCamera) sh.innerHTML = ui.sheet === 'settings' ? sheetSettings() : ui.sheet === 'add' ? sheetAdd() : ui.sheet === 'review' ? sheetReview() : ui.sheet === 'exercise' ? sheetExercise() : ui.sheet === 'exswap' ? sheetExSwap() : ui.sheet === 'swap' ? sheetSwap() : ui.sheet === 'about' ? sheetAbout() : ui.sheet === 'meal' ? sheetMeal() : ui.sheet === 'scan' ? sheetScan() : ui.sheet === 'snap' ? sheetSnap() : '';
   sh.hidden = !ui.sheet;
   if (ui.sheet === 'scan' && !keepCamera) beginScan();
   if (ui.sheet === 'add' && !ui.add.sel && !ui.add.custom) renderResults();
@@ -947,7 +992,7 @@ const acts = {
     }
     closeSheet();
   },
-  _close: () => { ui.snap = null; ui.secFrom = null; ui.sheet = null; ui.exi = null; ui.add = null; ui.review = null; ui.sec = null; ui.fold = null; ui.note = null; ui.armed = null; },
+  _close: () => { ui.exs = null; ui.snap = null; ui.secFrom = null; ui.sheet = null; ui.exi = null; ui.add = null; ui.review = null; ui.sec = null; ui.fold = null; ui.note = null; ui.armed = null; },
   addwater: () => { L(todayStr()).water++; save(); },
   undowater: () => { const l = L(todayStr()); if (l.water > 0) l.water--; save(); },
   ex: (e) => { const d = todayStr(), l = L(d), k = `${planOf(d)}:${e.dataset.i}`; l.ex[k] = !l.ex[k]; save(); },
@@ -963,12 +1008,12 @@ const acts = {
     ui.swapArmed = null; ui.sheet = null;
   },
   exopen: (e) => {
-    const d = todayStr(), ex = WORKOUTS[planOf(d)].ex[+e.dataset.i], name = ex[0], l = L(d);
+    const d = todayStr(), ex = exList(planOf(d), d)[+e.dataset.i], name = ex[0], l = L(d);
     const s = liftStats(name, liftHistory());
     ui.exi = +e.dataset.i; ui.exw = (l.w && l.w[name]) || (s ? s.last : ex[5] || 20); ui.sheet = 'exercise'; // ex[5]: the weight she already uses
   },
   exsave: () => {
-    const d = todayStr(), p = planOf(d), [name, , , , weighted] = WORKOUTS[p].ex[ui.exi], l = L(d);
+    const d = todayStr(), p = planOf(d), [name, , , , weighted] = exList(p, d)[ui.exi], l = L(d);
     if (weighted) {
       const hist = liftHistory(); const prev = prBefore(name, d, hist);
       (l.w ||= {})[name] = ui.exw;
@@ -976,6 +1021,29 @@ const acts = {
       ui.pr = prev !== null && ui.exw > prev ? { name, lb: ui.exw, prev } : ui.pr;
     }
     l.ex[`${p}:${ui.exi}`] = true; save(); ui.sheet = null;
+  },
+  exswapopen: () => { const cur = exList(planOf(todayStr()), todayStr())[ui.exi]; ui.exs = { pick: null, typed: '', sets: cur[1].replace(/\s*·\s*superset/i, ''), scope: 'always' }; ui.sheet = 'exswap'; },
+  exswapback: () => { ui.exs = null; ui.sheet = 'exercise'; },
+  exspick: (e) => { const i = +e.dataset.i; ui.exs.pick = ui.exs.pick === i ? null : i; ui.exs.typed = ''; if (ui.exs.pick != null) ui.exs.sets = exChoices(planOf(todayStr()), todayStr())[i].x[1]; },
+  exsscope: (e) => { ui.exs.scope = e.dataset.v; },
+  exsdo: () => {
+    const d = todayStr(), p = planOf(d), st = ui.exs, i = ui.exi, typed = st.typed.trim().replace(/\s+/g, ' ');
+    let x;
+    if (typed) {
+      x = [typed.charAt(0).toUpperCase() + typed.slice(1), st.sets.trim() || '3 × 12', 'Your exercise', '', exList(p, d)[i][4] !== false]; // weight picker if the spot had one
+      // save it to her own list for this kind of day so she can pick it again
+      const lib = ((S.exLib ||= {})[p] ||= []);
+      const k = lib.findIndex((y) => y[0].toLowerCase() === x[0].toLowerCase());
+      if (k >= 0) lib[k] = x; else lib.push(x);
+    } else if (st.pick != null) {
+      const c = exChoices(p, d)[st.pick]; x = [...c.x]; if (st.sets.trim()) x[1] = st.sets.trim();
+    } else return false;
+    const l = L(d);
+    if (st.scope === 'always') { (S.exSwap ||= {})[`${p}|${weekSlot(p, d)}|${i}`] = x; if (l.exOv) delete l.exOv[i]; }
+    else (l.exOv ||= {})[i] = x;
+    delete l.ex[`${p}:${i}`]; save();
+    ui.exs = null; ui.sheet = null;
+    setTimeout(() => toast(`Swapped in ${x[0].length > 24 ? x[0].slice(0, 23) + '…' : x[0]}${st.scope === 'always' ? ' for good' : ' for today'}`), 50);
   },
   walkdone: () => { const l = L(todayStr()); l.walkDone = !l.walkDone; save(); },
   delfood: (e) => { L(todayStr()).foods.splice(+e.dataset.i, 1); save(); },
@@ -1210,6 +1278,14 @@ document.addEventListener('change', async (ev) => {
 });
 document.addEventListener('input', (ev) => {
   if (ev.target.id === 'snapnote' && ui.snap) { ui.snap.note = ev.target.value; return; }
+  if (ev.target.id === 'exsname' && ui.exs) {
+    const had = !!ui.exs.typed.trim(); ui.exs.typed = ev.target.value; if (ev.target.value.trim()) ui.exs.pick = null;
+    const btn = document.querySelector('[data-act=exsdo]'), n = ev.target.value.trim();
+    if (btn) { btn.disabled = !n && ui.exs.pick == null; btn.textContent = n ? `Swap in ${n.length > 26 ? n.slice(0, 25) + '…' : n}` : 'Pick or type one'; }
+    if (!had && n) document.querySelectorAll('.pickex.on').forEach((b) => { b.classList.remove('on'); b.querySelector('.tick')?.remove(); });
+    return;
+  }
+  if (ev.target.id === 'exssets' && ui.exs) { ui.exs.sets = ev.target.value; return; }
   if (ev.target.id === 'q') { ui.add.q = ev.target.value; onlineSearch(); renderResults(); }
 });
 

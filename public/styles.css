@@ -480,3 +480,12 @@ a.link { display: inline-block; text-decoration: none; }
 /* the whole meal card opens the meal (food names and × still do their own thing) */
 .meal[data-act] { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s, background .12s; }
 .meal[data-act]:active { transform: scale(.985); background: color-mix(in srgb, var(--pink) 8%, var(--card)); }
+
+/* swap an exercise */
+.swapex { width: 100%; margin-top: 4px; }
+.pickex { min-height: 48px; padding-top: 6px; padding-bottom: 6px; display: flex; align-items: center; width: 100%; text-align: left; gap: 8px; border-radius: 12px; padding-left: 8px; padding-right: 8px; }
+.pickex .fname { flex: 1; min-width: 0; }
+.pickex.on { background: color-mix(in srgb, var(--pink) 16%, transparent); }
+.pickex .tick { color: var(--pinkstrong, var(--pink)); font-weight: 800; font-size: 18px; }
+.seg.scope { margin-top: 14px; }
+.scopenote { margin-top: 8px; }
