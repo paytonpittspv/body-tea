@@ -21,6 +21,7 @@ export const ROASTS = {
     'Damn... could be a homeowner with that lack of activity.',
     'Those weights are not going to lift themselves, princess.',
     'Skipping today, baby girl? Bold. Wrong, but bold.',
+    "You have free will, Anna. Free will isn't getting you body tea though. Go lift.",
   ],
   // 11:45 pm check-in on night shifts
   snack: [
