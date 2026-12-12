@@ -89,6 +89,11 @@ function exList(p, d) {
   return base.map((x, i) => today[i] || mine[`${p}|${slot}|${i}`] || x);
 }
 const wk = (p, d) => ({ ...WORKOUTS[p], ex: exList(p, d) });
+// supersets: which group a spot belongs to (A, B, C...) and who it's paired with
+function ssOf(p, i) {
+  const g = (WORKOUTS[p] && WORKOUTS[p].groups) || [], k = g.findIndex((grp) => grp.includes(i));
+  return k < 0 ? null : { letter: 'ABCDEF'[k], group: g[k] };
+}
 function exDone(d) { const p = planOf(d), l = L(d); return exList(p, d).filter((_, i) => l.ex[`${p}:${i}`]).length; }
 function moveDone(d) {
   const p = planOf(d), l = L(d);
@@ -284,19 +289,35 @@ function viewSession() {
     </div>
     <div class="pin"><button class="btn ${moveDone(d) ? 'ghost' : ''}" data-act="walkdone">${l.walkDone ? 'Walk done ✓ (tap to undo)' : 'I did my walk'}</button></div>`;
   }
-  const rows = w.ex.map(([name, sets, eq, , weighted], i) => {
+  const rowsArr = w.ex.map(([name, sets, eq, , weighted], i) => {
     const on = l.ex[`${p}:${i}`], lb = l.w && l.w[name];
     const s = liftStats(name, hist);
     const right = !weighted ? `<span class="sets">${esc(sets)}</span>`
       : lb ? `<span class="wt">${isPR(name, d, lb, hist) ? '<span class="prtag">PR</span>' : ''}<b>${+lb.toFixed(1)}</b><small>lb</small></span>`
       : `<span class="wt none"><b>${s ? +s.last.toFixed(1) : '+'}</b><small>${s ? 'last' : 'weight'}</small></span>`;
+    const ss = ssOf(p, i);
     return `<div class="ex ${on ? 'on' : ''}"><button class="check" data-act="ex" data-i="${i}" aria-label="${on ? 'Mark not done' : 'Mark done'}">${on ? '✓' : ''}</button>
-      <button class="exbody" data-act="exopen" data-i="${i}"><b>${esc(name)}</b><i>${esc(sets)} · ${esc(eq)}</i></button>${right.replace('<span class="', `<span data-act="exopen" data-i="${i}" class="tapr `)}</div>`;
-  }).join('');
+      <button class="exbody" data-act="exopen" data-i="${i}"><b>${esc(name)}</b><i>${ss ? `<span class="sstag">Superset ${ss.letter}</span> · ` : ''}${esc(sets)} · ${esc(eq)}</i></button>${right.replace('<span class="', `<span data-act="exopen" data-i="${i}" class="tapr `)}</div>`;
+  });
+  // wrap each superset in a bracket so the pairs are obvious at a glance
+  const done = new Set(), parts = [];
+  rowsArr.forEach((html, i) => {
+    if (done.has(i)) return;
+    const ss = ssOf(p, i);
+    if (!ss) { parts.push(html); return; }
+    const members = ss.group.filter((j) => j < rowsArr.length); members.forEach((j) => done.add(j));
+    parts.push(`<div class="ssg" aria-label="Superset ${ss.letter}">${members.map((j) => rowsArr[j]).join('')}</div>`);
+  });
+  const rows = parts.join('');
   return `<div class="scroll">${head}<div class="list">${rows}</div></div>
     <div class="pin">${pr || (moveDone(d) ? `<div class="nag hype pinpr">${esc(workoutDoneLine())}</div>` : `<div class="pinstat"><b>${exDone(d)}</b> of ${w.ex.length} done</div>`)}</div>`;
 }
 
+function ssNote(p, d, i) {
+  const ss = ssOf(p, i); if (!ss) return '';
+  const list = exList(p, d), others = ss.group.filter((j) => j !== i && list[j]).map((j) => list[j][0]);
+  return `<p class="ssnote"><b>Superset ${ss.letter}:</b> do one set of this and ${others.map(esc).join(' and ')}, back to back, then rest.</p>`;
+}
 function sheetExercise() {
   const d = todayStr(), p = planOf(d), [name, sets, eq, cue, weighted] = exList(p, d)[ui.exi];
   const hist = liftHistory(), s = liftStats(name, hist);
@@ -312,7 +333,7 @@ function sheetExercise() {
     <div class="scroll">
       ${weighted ? `<div class="card"><div class="metrics three">${metric(s ? +s.best.toFixed(1) : '—', s ? ' lb' : '', 'Best (PR)')}${metric(s ? +s.last.toFixed(1) : '—', s ? ' lb' : '', s ? 'Last · ' + shortDate(s.lastD) : 'Last time')}${metric(s && s.n >= 2 ? (s.gain >= 0 ? '+' : '') + Math.round(s.gain * 100) : '—', s && s.n >= 2 ? '%' : '', 'Since first')}</div></div>
       <div class="card center"><div class="eyebrow">Weight used today</div>${wheelHTML('lift')}</div>` : ''}
-      <div class="card"><div class="eyebrow">${esc(sets)} · ${esc(eq)}</div>${cue ? `<p class="cue">${esc(cue)}</p>` : ''}</div>
+      <div class="card"><div class="eyebrow">${esc(sets)} · ${esc(eq)}</div>${cue ? `<p class="cue">${esc(cue)}</p>` : ''}${ssNote(p, d, ui.exi)}</div>
       ${chart}
       <button class="btn ghost swapex" data-act="exswapopen">${esc(sass("Don't like this one? Swap it", 'Swap this exercise'))}</button>
     </div>
@@ -331,7 +352,12 @@ function exChoices(p, d) {
 function sheetExSwap() {
   const d = todayStr(), p = planOf(d), cur = exList(p, d)[ui.exi], st = ui.exs;
   const choices = exChoices(p, d);
-  const row = (c, i) => `<button class="res pickex ${st.pick === i ? 'on' : ''}" data-act="exspick" data-i="${i}"><span class="fname"><b>${esc(c.x[0])}</b><i>${esc(c.x[1])} · ${c.mine ? 'Your exercise' : esc(c.x[2])}</i></span>${st.pick === i ? '<span class="tick">✓</span>' : ''}</button>`;
+  const row = (c, i) => {
+    const btn = `<button class="res pickex ${st.pick === i ? 'on' : ''}" data-act="exspick" data-i="${i}"><span class="fname"><b>${esc(c.x[0])}</b><i>${esc(c.x[1])} · ${c.mine ? 'Your exercise' : esc(c.x[2])}</i></span>${st.pick === i ? '<span class="tick">✓</span>' : ''}</button>`;
+    if (!c.mine) return btn;
+    const armed = st.del === c.x[0];
+    return `<div class="mineex">${btn}<button class="exdel ${armed ? 'armed' : ''}" data-act="exsdel" data-n="${esc(c.x[0])}" aria-label="${armed ? 'Tap again to delete' : 'Delete'} ${esc(c.x[0])}">${armed ? 'Delete?' : '×'}</button></div>`;
+  };
   const mine = choices.map((c, i) => [c, i]).filter(([c]) => c.mine), ours = choices.map((c, i) => [c, i]).filter(([c]) => !c.mine);
   const typed = st.typed.trim();
   const pickName = typed || (st.pick != null ? choices[st.pick].x[0] : '');
@@ -1024,8 +1050,16 @@ const acts = {
   },
   exswapopen: () => { const cur = exList(planOf(todayStr()), todayStr())[ui.exi]; ui.exs = { pick: null, typed: '', sets: cur[1].replace(/\s*·\s*superset/i, ''), scope: 'always' }; ui.sheet = 'exswap'; },
   exswapback: () => { ui.exs = null; ui.sheet = 'exercise'; },
-  exspick: (e) => { const i = +e.dataset.i; ui.exs.pick = ui.exs.pick === i ? null : i; ui.exs.typed = ''; if (ui.exs.pick != null) ui.exs.sets = exChoices(planOf(todayStr()), todayStr())[i].x[1]; },
+  exspick: (e) => { const i = +e.dataset.i; ui.exs.del = null; ui.exs.pick = ui.exs.pick === i ? null : i; ui.exs.typed = ''; if (ui.exs.pick != null) ui.exs.sets = exChoices(planOf(todayStr()), todayStr())[i].x[1]; },
   exsscope: (e) => { ui.exs.scope = e.dataset.v; },
+  // delete a saved exercise (typos): first tap asks, second tap deletes. Anything already in her plan stays until she swaps it.
+  exsdel: (e) => {
+    const n = e.dataset.n, st = ui.exs;
+    if (st.del !== n) { st.del = n; return; }
+    const p = planOf(todayStr()), lib = (S.exLib && S.exLib[p]) || [];
+    S.exLib[p] = lib.filter((x) => x[0] !== n); st.del = null; st.pick = null; save();
+    toast(`Deleted ${n.length > 24 ? n.slice(0, 23) + '…' : n}`);
+  },
   exsdo: () => {
     const d = todayStr(), p = planOf(d), st = ui.exs, i = ui.exi, typed = st.typed.trim().replace(/\s+/g, ' ');
     let x;

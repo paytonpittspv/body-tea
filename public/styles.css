@@ -489,3 +489,16 @@ a.link { display: inline-block; text-decoration: none; }
 .pickex .tick { color: var(--pinkstrong, var(--pink)); font-weight: 800; font-size: 18px; }
 .seg.scope { margin-top: 14px; }
 .scopenote { margin-top: 8px; }
+
+/* supersets: a pink bracket down the left of each group */
+.ssg { position: relative; display: flex; flex-direction: column; gap: 6px; padding-left: 10px; }
+.ssg::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: var(--pink); }
+.list .ssg + .ssg, .list .ssg + .ex, .list .ex + .ssg { margin-top: 4px; }
+.sstag { color: var(--pinkstrong, var(--pink)); font-weight: 700; font-style: normal; }
+.ssnote { margin: 10px 0 0; font-size: 14px; color: var(--mute); }
+.ssnote b { color: var(--text); }
+/* her saved exercises can be deleted */
+.mineex { display: flex; align-items: center; gap: 6px; }
+.mineex .pickex { flex: 1; min-width: 0; }
+.exdel { flex: none; min-width: 44px; height: 44px; border-radius: 999px; font-size: 20px; color: var(--mute); padding: 0 10px; }
+.exdel.armed { background: var(--danger); color: #fff; font-size: 13px; font-weight: 700; }
