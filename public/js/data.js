@@ -17,7 +17,7 @@ export const WORKOUTS = {
       ['Incline dumbbell curl', '3 × 10-12', 'Dumbbells + bench', 'Bench at about 45°, arms hang straight down. Curl without swinging the elbows forward.', true],
       ['Overhead triceps extension', '3 × 12', 'One dumbbell', 'Hold one dumbbell overhead with both hands, lower it behind your head, keep elbows pointing up.', true],
       ['Hammer curl', '3 × 12', 'Dumbbells', 'Palms face each other the whole time. Slow on the way down.', true],
-      ['Single-arm cable triceps extension', '3 × 12 each', 'Cable tower', 'Handle on the high pulley, one hand. Elbow pinned to your side, push down until your arm is straight, squeeze the back of the arm, then let it come back up slowly. Do all reps on one arm, then the other.', true],
+      ['Single-arm cable triceps extension', '3 × 12 each', 'Cable tower, no handle', 'Take the handle off and just grab the end of the cable on the high pulley with one hand. Elbow pinned to your side, push down until your arm is straight, squeeze the back of the arm, then let it come back up slowly. Do all reps on one arm, then the other.', true],
     ],
     // not in her plan, but there to swap in
     extra: [
