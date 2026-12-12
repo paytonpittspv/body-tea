@@ -1243,30 +1243,43 @@ let armT = null, undoT = null;
 /* ---------- workout done: an unreasonable amount of confetti and a cat with a balloon ---------- */
 const PARTY_LINES = { pull: 'Sleeveless season is open, baby girl!', shoulders: 'Boulder shoulders unlocked, queen!', legs: 'Booty built. Body tea is brewing!', abs: 'Waist snatched, princess!', walk: '10k queen! Those legs walked.' };
 const PARTY_POLITE = { pull: 'Arms day done!', shoulders: 'Shoulders done!', legs: 'Legs done!', abs: 'Pilates done!', walk: 'Walk done!' };
-const CAT_SVG = `<svg class="partycat" viewBox="0 0 200 300" aria-hidden="true">
+const catSvg = (c) => `<svg class="partycat" viewBox="0 0 200 300" aria-hidden="true">
   <g class="balloon"><path d="M128 118 C120 150 132 175 118 205" fill="none" stroke="#c9bcc4" stroke-width="2"/>
     <ellipse cx="128" cy="68" rx="44" ry="52" fill="#ff8fc2"/><path d="M122 118 l6 -6 l6 6 z" fill="#e8619f"/>
     <ellipse cx="112" cy="48" rx="10" ry="16" fill="#fff" opacity=".55" transform="rotate(-20 112 48)"/></g>
-  <path d="M146 262 C186 258 190 220 172 210" fill="none" stroke="#2a2027" stroke-width="13" stroke-linecap="round"/>
-  <ellipse cx="100" cy="250" rx="52" ry="42" fill="#2a2027"/>
-  <ellipse cx="100" cy="258" rx="28" ry="26" fill="#3a2e36"/>
-  <path d="M62 150 L66 104 L94 128 Z M138 150 L134 104 L106 128 Z" fill="#2a2027"/>
+  <path d="M146 262 C186 258 190 220 172 210" fill="none" stroke="${c.line}" stroke-width="17" stroke-linecap="round"/><path d="M146 262 C186 258 190 220 172 210" fill="none" stroke="${c.body}" stroke-width="13" stroke-linecap="round"/>
+  <ellipse cx="100" cy="250" rx="52" ry="42" fill="${c.body}" stroke="${c.line}" stroke-width="2"/>
+  <ellipse cx="100" cy="258" rx="28" ry="26" fill="${c.belly}"/>
+  <path d="M62 150 L66 104 L94 128 Z M138 150 L134 104 L106 128 Z" fill="${c.body}" stroke="${c.line}" stroke-width="2"/>
   <path d="M70 140 L72 116 L88 130 Z M130 140 L128 116 L112 130 Z" fill="#ff9ccb"/>
-  <circle cx="100" cy="168" r="44" fill="#2a2027"/>
-  <path d="M80 164 q8 -9 16 0 M104 164 q8 -9 16 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="100" cy="168" r="44" fill="${c.body}" stroke="${c.line}" stroke-width="2"/>
+  <path d="M80 164 q8 -9 16 0 M104 164 q8 -9 16 0" fill="none" stroke="${c.face}" stroke-width="4" stroke-linecap="round"/>
   <ellipse cx="74" cy="182" rx="8" ry="5" fill="#ff8fc2" opacity=".8"/><ellipse cx="126" cy="182" rx="8" ry="5" fill="#ff8fc2" opacity=".8"/>
   <path d="M96 178 h8 l-4 5 z" fill="#ff9ccb"/>
-  <path d="M100 183 q-5 7 -11 3 M100 183 q5 7 11 3" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
-  <path d="M60 178 h-22 M61 186 l-20 5 M140 178 h22 M139 186 l20 5" stroke="#cdbfc8" stroke-width="2" stroke-linecap="round"/>
-  <path d="M120 226 C126 214 122 206 118 205" fill="none" stroke="#2a2027" stroke-width="16" stroke-linecap="round"/>
-  <ellipse cx="80" cy="288" rx="15" ry="9" fill="#2a2027"/><ellipse cx="120" cy="288" rx="15" ry="9" fill="#2a2027"/>
+  <path d="M100 183 q-5 7 -11 3 M100 183 q5 7 11 3" fill="none" stroke="${c.face}" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M60 178 h-22 M61 186 l-20 5 M140 178 h22 M139 186 l20 5" stroke="${c.whisk}" stroke-width="2" stroke-linecap="round"/>
+  <path d="M120 226 C126 214 122 206 118 205" fill="none" stroke="${c.line}" stroke-width="20" stroke-linecap="round"/><path d="M120 226 C126 214 122 206 118 205" fill="none" stroke="${c.body}" stroke-width="16" stroke-linecap="round"/>
+  <ellipse cx="80" cy="288" rx="15" ry="9" fill="${c.body}" stroke="${c.line}" stroke-width="2"/><ellipse cx="120" cy="288" rx="15" ry="9" fill="${c.body}" stroke="${c.line}" stroke-width="2"/>
 </svg>`;
+// a different cat every time she finishes: black, orange, gray, white, cream, brown, blue, lilac
+const CATS = [
+  { name: 'black', body: '#2a2027', belly: '#3a2e36', face: '#fff', whisk: '#cdbfc8', line: '#2a2027' },
+  { name: 'orange', body: '#e8893a', belly: '#f6c592', face: '#3a2418', whisk: '#7a4a2a', line: '#c96f25' },
+  { name: 'gray', body: '#8a8f99', belly: '#bfc3ca', face: '#1f2227', whisk: '#4a4e55', line: '#6f747d' },
+  { name: 'white', body: '#f7f2ef', belly: '#ffffff', face: '#3a2a30', whisk: '#b7a9b0', line: '#cbbcc3' },
+  { name: 'cream', body: '#ecd6b8', belly: '#faefe0', face: '#4a3426', whisk: '#a08a72', line: '#c9b090' },
+  { name: 'brown', body: '#7a5134', belly: '#a77b5b', face: '#fff', whisk: '#e2cfc0', line: '#5f3e27' },
+  { name: 'blue', body: '#62728a', belly: '#8796ad', face: '#fff', whisk: '#d6dde6', line: '#4c5a6f' },
+  { name: 'lilac', body: '#c4a0d6', belly: '#e4cff0', face: '#3a2a40', whisk: '#866b96', line: '#a47fb8' },
+];
+function nextCat() { const n = (S.catN || 0) % CATS.length; S.catN = n + 1; save(); return CATS[n]; }
 function celebrate() {
   document.getElementById('party')?.remove();
   const p = planOf(todayStr());
   const o = document.createElement('div');
   o.id = 'party'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Workout complete');
-  o.innerHTML = `<canvas></canvas><div class="partystage">${CAT_SVG}<div class="partytitle">${esc(sass(PARTY_LINES[p] || 'Workout done, queen!', PARTY_POLITE[p] || 'Workout done!'))}</div><div class="partysub">Tap anywhere to keep going</div></div>`;
+  const cat = nextCat(); o.dataset.cat = cat.name;
+  o.innerHTML = `<canvas></canvas><div class="partystage">${catSvg(cat)}<div class="partytitle">${esc(sass(PARTY_LINES[p] || 'Workout done, queen!', PARTY_POLITE[p] || 'Workout done!'))}</div><div class="partysub">Tap anywhere to keep going</div></div>`;
   document.body.appendChild(o);
   let stop = false;
   const close = () => { stop = true; o.classList.add('bye'); setTimeout(() => o.remove(), 400); };
