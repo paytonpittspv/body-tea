@@ -13,7 +13,7 @@ export const WORKOUTS = {
     groups: [[0, 1], [2, 3], [4, 5]],
     ex: [
       ['Lat pulldown', '3 × 10-12', 'Lat pulldown machine', 'Pull the bar to the top of your chest, elbows down and back. No leaning way back.', true],
-      ['Seated cable row', '3 × 10-12', 'Low row', 'Chest tall, pull to your belly button, squeeze, then let the arms stretch out slowly.', true],
+      ['Straight-arm pulldown', '3 × 12', 'Cable tower + straight bar', 'Straight bar on the high pulley. Stand back a step, hold the bar above your head with your arms completely straight. Keep them straight and pull the bar down in an arc to your thighs, squeezing your back. Let it rise back up slowly.', true],
       ['Incline dumbbell curl', '3 × 10-12', 'Dumbbells + bench', 'Bench at about 45°, arms hang straight down. Curl without swinging the elbows forward.', true],
       ['Overhead triceps extension', '3 × 12', 'One dumbbell', 'Hold one dumbbell overhead with both hands, lower it behind your head, keep elbows pointing up.', true],
       ['Hammer curl', '3 × 12', 'Dumbbells', 'Palms face each other the whole time. Slow on the way down.', true],
@@ -21,6 +21,7 @@ export const WORKOUTS = {
     ],
     // not in her plan, but there to swap in
     extra: [
+      ['Seated cable row', '3 × 10-12', 'Low row', 'Chest tall, pull to your belly button, squeeze, then let the arms stretch out slowly.', true],
       ['Cable rope pushdown', '3 × 12-15', 'Cable tower', 'Elbows pinned to your sides. Push down and spread the rope apart at the bottom.', true],
     ],
   },
